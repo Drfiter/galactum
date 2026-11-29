@@ -146,15 +146,15 @@ func _troop_row(key: String, have: int) -> Control:
 	top.add_child(lbl)
 	v.add_child(top)
 	var srow := UI.hbox(8)
-	var minus := UI.icon_button("ui_minus", 38, "Button")
+	var minus := UI.icon_button("ui_minus", 46, "Button")
 	var s := HSlider.new()
 	s.min_value = 0
 	s.max_value = have
 	s.step = 1
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	s.custom_minimum_size = Vector2(160, 32)
-	var plus := UI.icon_button("ui_plus", 38, "Button")
+	s.custom_minimum_size = Vector2(160, 44)
+	var plus := UI.icon_button("ui_plus", 46, "Button")
 	srow.add_child(minus)
 	srow.add_child(s)
 	srow.add_child(plus)
@@ -206,8 +206,8 @@ func _formation_picker() -> Control:
 		var fid: String = str(f["id"])
 		var req: String = str(f.get("requires_tech", ""))
 		var locked: bool = not req.is_empty() and GameClient.tech_level(req) <= 0
-		var b := UI.button(U.t(str(f["name"])), "PrimaryButton" if fid == _formation else "TabButton", "", Vector2(0, 36))
-		b.add_theme_font_size_override("font_size", 13)
+		var b := UI.button(U.t(str(f["name"])), "PrimaryButton" if fid == _formation else "TabButton", "", Vector2(0, 44))
+		b.add_theme_font_size_override("font_size", 14)
 		b.disabled = locked
 		b.name = "Formation_" + fid
 		b.tooltip_text = U.t(str(f.get("desc", ""))) + ("\n" + U.t("Requiere investigar %s") % str(Catalog.tech(req).get("name", req)) if locked else "")
@@ -498,7 +498,7 @@ func _send() -> void:
 	GameClient.intent("march", {"mission": mission, "target_id": entity["id"], "troops": stacks, "crew": _crew_sel, "formation": _formation}, func(ok: bool, payload: Dictionary) -> void:
 		if ok:
 			UI.Sfx.play("launch")
-			game.toast(U.t("Flota en ruta: %s") % {"gather": U.t("minería"), "hunt": "caza", "attack": "ataque"}.get(mission, ""), "success")
+			game.toast(U.t("Flota en ruta: %s") % {"gather": U.t("minería"), "hunt": U.t("caza"), "attack": U.t("ataque"), "reinforce": U.t("refuerzos")}.get(mission, ""), "success")
 			game.hud.hide_popup()
 			game.map_view.clear_selection()
 			close_window()

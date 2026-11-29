@@ -31,6 +31,7 @@ func _ready() -> void:
 	test_endgame()
 	test_accounts()
 	test_settings_preserved()
+	test_general_fixes()
 	print("== %d OK, %d FALLIDAS ==" % [passed, failed])
 	get_tree().quit(1 if failed > 0 else 0)
 
@@ -833,3 +834,26 @@ func test_settings_preserved() -> void:
 		f.store_string(backup)
 		f.close()
 
+
+
+## Arreglos de la mejora general: reclamos tras recargar, protección al atacar y validaciones.
+func test_general_fixes() -> void:
+	print("-- Mejora general --")
+	var loaded: Array = JSON.parse_string("[0, 2]")  # como vuelven del guardado: floats
+	check(U.has_int(loaded, 2) and not U.has_int(loaded, 1), "los reclamos guardados se reconocen tras recargar la partida")
+	var p: Dictionary = me()
+	# Atacar rompe también la protección de novato o de llegada.
+	p["shield_until"] = U.now_ms() + 60000
+	p["protected_until"] = U.now_ms() + 60000
+	srv.fleets.break_protection(p)
+	check(int(p["shield_until"]) == 0 and int(p["protected_until"]) == 0, "atacar rompe el escudo y la protección")
+	# Un R1 no puede borrar el objetivo de la alianza.
+	var rank0: String = str(p.get("rank", "R1"))
+	if not str(p.get("tag", "")).is_empty():
+		p["rank"] = "R1"
+		check(str(intent("clear_target").get("code", "")) == "RANK", "solo R4/R5 pueden quitar el objetivo de la alianza")
+		p["rank"] = rank0
+	# Las acciones de demostración no existen en un servidor con cuentas.
+	srv.require_auth = true
+	check(str(intent("debug_next_day").get("code", "")) == "UNKNOWN_ACTION", "el servidor dedicado rechaza las acciones debug_")
+	srv.require_auth = false

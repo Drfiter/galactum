@@ -95,8 +95,10 @@ func start(p: Dictionary, target_id: String, troops: Dictionary, wait_sec: int) 
 		return _err("CAPACITY", U.t("Supera la capacidad del Asedio (%d)") % capacity(p))
 	if not Eco.remove_troops(p["troops"], clean):
 		return _err("NOT_ENOUGH_TROOPS", U.t("No tienes esas fuerzas en la nave"))
+	if target["kind"] == "base":
+		srv.fleets.break_protection(p)  # Asediar a otro comandante también rompe el escudo.
 	var waits: Array = cfg().get("wait_sec", [30, 60, 120])
-	if not waits.has(wait_sec):
+	if not U.has_int(waits, wait_sec):
 		wait_sec = int(waits[0])
 	var now: int = U.now_ms()
 	var r: Dictionary = {
@@ -134,6 +136,8 @@ func join(p: Dictionary, rally_id: String, troops: Dictionary) -> Dictionary:
 		return _err("CAPACITY", U.t("El Asedio está lleno (%d)") % capacity(leader))
 	if not Eco.remove_troops(p["troops"], clean):
 		return _err("NOT_ENOUGH_TROOPS", U.t("No tienes esas fuerzas en la nave"))
+	if str(srv.world.get_entity(str(r["target_id"])).get("kind", "")) == "base":
+		srv.fleets.break_protection(p)
 	var mine: Dictionary = r["shares"].get(p["id"], {})
 	Eco.add_troops(mine, clean)
 	r["shares"][p["id"]] = mine

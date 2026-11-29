@@ -57,6 +57,7 @@ func _item(r: Dictionary) -> Control:
 	var outcome: String = str(r.get("outcome", "info"))
 	var col: Color = UI.GREEN if outcome == "victory" else (UI.RED if outcome == "defeat" else (UI.GOLD if outcome == "partial" else UI.CYAN))
 	var b := Button.new()
+	UI.click(b)
 	b.theme_type_variation = "PrimaryButton" if str(r["id"]) == _selected else "TabButton"
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(360, 66)
@@ -90,7 +91,7 @@ func _item(r: Dictionary) -> Control:
 func _ago(ts: int) -> String:
 	var s: float = maxf(0.0, float(GameClient.server_now() - ts) / 1000.0)
 	if s < 5:
-		return "ahora"
+		return U.t("ahora")
 	if s < 60:
 		return U.t("hace %ds") % int(s)
 	if s < 3600:

@@ -114,6 +114,7 @@ func _ready() -> void:
 	var av_row := UI.flow(8, 8)
 	for a: String in AVATARS:
 		var b := Button.new()
+		UI.click(b)
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(76, 76)
 		b.flat = true

@@ -128,7 +128,7 @@ func claim_pass(p: Dictionary, level: int, track: String) -> Dictionary:
 	if track == "premium" and not bool(ps["premium"]):
 		return _err("NOT_PREMIUM", U.t("Esa recompensa es de la pista premium"))
 	var key: String = "prem_claimed" if track == "premium" else "free_claimed"
-	if (ps[key] as Array).has(level):
+	if U.has_int(ps[key], level):
 		return _err("ALREADY", U.t("Ya reclamaste esa recompensa"))
 	var list: Array = cfg().get("pass", {}).get("premium" if track == "premium" else "free", [])
 	var reward: Dictionary = list[level - 1].get("reward", {})
@@ -211,7 +211,7 @@ func claim_singularity(p: Dictionary, idx: int) -> Dictionary:
 	var ms: Array = ev["def"].get("milestones", [])
 	if idx < 0 or idx >= ms.size() or int(s["points"]) < int(ms[idx]["points"]):
 		return _err("LOCKED", U.t("Aún no alcanzas ese hito"))
-	if (s["claimed"] as Array).has(idx):
+	if U.has_int(s["claimed"], idx):
 		return _err("ALREADY", U.t("Ya reclamaste ese hito"))
 	srv.progression.grant(p, ms[idx]["reward"], "singularity", "sing:%s:%d" % [ev["instance"], idx])
 	(s["claimed"] as Array).append(idx)
@@ -287,7 +287,7 @@ func claim_festival(p: Dictionary, idx: int) -> Dictionary:
 	if idx < 0 or idx >= ms.size() or festival_points(fe) < int(ms[idx]["points"]):
 		return _err("LOCKED", U.t("La alianza aún no alcanza ese hito"))
 	var claimed: Array = fe["claimed"].get(p["id"], [])
-	if claimed.has(idx):
+	if U.has_int(claimed, idx):
 		return _err("ALREADY", U.t("Ya reclamaste ese hito"))
 	srv.progression.grant(p, ms[idx]["reward"], "festival", "fest:%s:%d:%d" % [tag, int(fe["cycle"]), idx])
 	claimed.append(idx)

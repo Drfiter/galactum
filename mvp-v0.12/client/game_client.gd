@@ -266,6 +266,9 @@ func _sync_clock(server_time: Variant) -> void:
 
 func intent(action: String, params: Dictionary = {}, cb: Callable = Callable()) -> String:
 	if link == null:
+		# Sin enlace no habrá respuesta: avisar ya para que la UI no quede esperando.
+		if cb.is_valid():
+			cb.call(false, {"message": U.t("Sin conexión")})
 		return ""
 	_req_seq += 1
 	var rid: String = "r%d_%d" % [Time.get_ticks_msec(), _req_seq]

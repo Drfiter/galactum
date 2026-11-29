@@ -15,12 +15,30 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
-func _process(_d: float) -> void:
-	queue_redraw()
+## El minimapa cambia despacio: redibujar 5 veces por segundo basta y ahorra batería.
+const REDRAW_EVERY: float = 0.2
+var _acc: float = 0.0
+
+
+func _process(d: float) -> void:
+	if not is_visible_in_tree():
+		return
+	_acc += d
+	if _acc >= REDRAW_EVERY:
+		_acc = 0.0
+		queue_redraw()
 
 
 func _to_local(tile: Vector2) -> Vector2:
 	return tile / float(GameClient.map_size) * size
+
+
+## Igual que _to_local, pero sin salirse del disco (las esquinas del mapa quedan en el borde).
+func _to_disc(tile: Vector2) -> Vector2:
+	var c: Vector2 = size / 2.0
+	var r: float = minf(size.x, size.y) / 2.0 - 4.0
+	var off: Vector2 = _to_local(tile) - c
+	return c + off.limit_length(r)
 
 
 func _draw() -> void:
@@ -39,10 +57,10 @@ func _draw() -> void:
 	for id: String in GameClient.entities:
 		var e: Dictionary = GameClient.entities[id]
 		if e.get("kind", "") == "fleet" and str(e.get("owner", "")) == GameClient.player_id:
-			draw_circle(_to_local(GameClient.entity_position(e)), 2.5, UI.CYAN)
+			draw_circle(_to_disc(GameClient.entity_position(e)), 2.5, UI.CYAN)
 		elif e.get("kind", "") == "fleet" and str(e.get("target_kind", "")) == "base" and str(e.get("mission", "")) == "attack":
-			draw_circle(_to_local(GameClient.entity_position(e)), 3.0, UI.RED)
-	var own: Vector2 = _to_local(GameClient.base_pos())
+			draw_circle(_to_disc(GameClient.entity_position(e)), 3.0, UI.RED)
+	var own: Vector2 = _to_disc(GameClient.base_pos())
 	draw_circle(own, 6.0, Color(UI.CYAN, 0.3))
 	draw_circle(own, 3.5, UI.CYAN)
 	var vr := Rect2(_to_local(view_center - view_extent), _to_local(view_extent * 2.0))

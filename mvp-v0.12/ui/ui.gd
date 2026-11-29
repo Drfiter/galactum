@@ -346,6 +346,11 @@ static func button(text: String, variation: String = "", icon_name: String = "",
 	return b
 
 
+## Da el sonido de pulsación a un botón creado a mano (Button.new()).
+static func click(b: BaseButton) -> void:
+	b.pressed.connect(_click_sound)
+
+
 static func icon_button(icon_name: String, size: float = 52.0, variation: String = "GhostButton") -> Button:
 	var b := Button.new()
 	b.theme_type_variation = variation
