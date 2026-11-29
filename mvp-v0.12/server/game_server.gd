@@ -324,6 +324,17 @@ func find_human_by_name(name: String) -> Dictionary:
 	return {}
 
 
+## Poder para las firmas del mapa: se calcula una vez por tick y jugador (recorre sus flotas).
+var _power_cache: Dictionary = {}
+
+
+func _power_cached(p: Dictionary) -> int:
+	var pid: String = str(p.get("id", ""))
+	if not _power_cache.has(pid):
+		_power_cache[pid] = player_power(p)
+	return int(_power_cache[pid])
+
+
 func player_power(p: Dictionary) -> int:
 	var pw: int = 0
 	for room_id: String in p["rooms"]:
@@ -354,6 +365,7 @@ func bump_base_of(pid: String) -> void:
 
 func mark_player_dirty(pid: String, _urgent: bool = false) -> void:
 	_dirty_players[pid] = true
+	_power_cache.erase(pid)
 
 
 func is_player_online(pid: String) -> bool:
@@ -367,6 +379,7 @@ func is_player_online(pid: String) -> bool:
 
 func _tick() -> void:
 	var now: int = U.now_ms()
+	_power_cache.clear()
 	# Cada sistema con comandantes humanos se simula como un SSS independiente.
 	for sid: String in galaxy.active_systems():
 		use_system(sid)
@@ -445,6 +458,7 @@ func emit_fx(pos: Vector2, kind: String, source_pid: String) -> void:
 
 
 func handle_message(sid: int, msg: Dictionary) -> void:
+	_power_cache.clear()
 	var s: Dictionary = sessions.get(sid, {})
 	if s.is_empty():
 		return
@@ -575,6 +589,9 @@ func _on_intent(s: Dictionary, msg: Dictionary) -> void:
 
 
 func _dispatch(p: Dictionary, action: String, msg: Dictionary) -> Dictionary:
+	# Las acciones de demostración no existen en un servidor dedicado con cuentas.
+	if require_auth and action.begins_with("debug_"):
+		return {"ok": false, "code": "UNKNOWN_ACTION", "message": U.t("Acción no disponible")}
 	match action:
 		"collect":
 			var gained: Dictionary = Eco.collect(p, str(msg.get("room", "")))
@@ -805,7 +822,7 @@ func _signature(e: Dictionary) -> String:
 	if e["kind"] == "base":
 		var o: Dictionary = player(e["owner"])
 		var shield: bool = int(o.get("shield_until", 0)) > U.now_ms() or int(o.get("protected_until", 0)) > U.now_ms()
-		return "%d:%d:%s:%s" % [int(e.get("rev", 1)), player_power(o) / 10, str(shield), e["state"]]
+		return "%d:%d:%s:%s" % [int(e.get("rev", 1)), _power_cached(o) / 10, str(shield), e["state"]]
 	return "%d" % int(e.get("rev", 1))
 
 
@@ -921,6 +938,7 @@ func _guild_brief(p: Dictionary) -> Dictionary:
 func _event_brief(p: Dictionary) -> Dictionary:
 	var d: Dictionary = events.data()
 	return {"resource": str(events.resource_def().get("name", "")), "resource_end": int(d["resource"].get("end", 0)),
+		"effects": events.resource_def().get("effects", {}),
 		"tournament": str(events.tournament_def().get("name", "")), "tournament_end": int(d["tournament"].get("end", 0)),
 		"my_rank": events.rank_of(p["id"]), "my_points": int(d["tournament"].get("scores", {}).get(p["id"], 0.0))}
 

@@ -27,19 +27,26 @@ func get_entity(id: String) -> Dictionary:
 
 
 func rebuild_index() -> void:
+	struct_rev += 1
 	hash.clear()
 	for id: String in entities():
 		var e: Dictionary = entities()[id]
 		hash.insert(id, Vector2i(U.v2(e["pos"])))
 
 
+## Cambia cada vez que aparece o desaparece una entidad: permite cachear listados por tipo.
+var struct_rev: int = 0
+
+
 func add_entity(e: Dictionary) -> void:
+	struct_rev += 1
 	e["rev"] = int(e.get("rev", 0)) + 1
 	entities()[e["id"]] = e
 	hash.insert(e["id"], Vector2i(U.v2(e["pos"])))
 
 
 func remove_entity(id: String) -> void:
+	struct_rev += 1
 	entities().erase(id)
 	hash.remove(id)
 
@@ -199,6 +206,9 @@ func process_respawns(now: int) -> void:
 			continue
 		var p: Vector2i = find_free_near(U.v2(r["near"]), 4.0, 30.0, rng, 3.0)
 		if p.x < 0:
+			# Sin hueco libre ahora: se reintenta más tarde en vez de perder la reaparición.
+			r["at"] = now + 10000
+			keep.append(r)
 			continue
 		if r["kind"] == "asteroid":
 			spawn_asteroid(int(r["level"]), p, rng)

@@ -266,6 +266,9 @@ func _sync_clock(server_time: Variant) -> void:
 
 func intent(action: String, params: Dictionary = {}, cb: Callable = Callable()) -> String:
 	if link == null:
+		# Sin enlace no habrá respuesta: avisar ya para que la UI no quede esperando.
+		if cb.is_valid():
+			cb.call(false, {"message": U.t("Sin conexión")})
 		return ""
 	_req_seq += 1
 	var rid: String = "r%d_%d" % [Time.get_ticks_msec(), _req_seq]
@@ -397,6 +400,13 @@ func current_energy() -> int:
 	var regen_ms: int = int(Catalog.xeno.get("energy_regen_sec", 10)) * 1000
 	var gained: int = int((server_now() - int(me.get("energy_ts", server_now()))) / regen_ms)
 	return mini(mx, base + maxi(0, gained))
+
+
+## Energía que cobrará el servidor por cazar una xenoforma de ese nivel,
+## incluido el descuento del evento activo (Temporada de Caza).
+func hunt_energy_cost(level: int) -> int:
+	var eff: Dictionary = me.get("event_brief", {}).get("effects", {})
+	return Catalog.hunt_energy_cost(level, float(eff.get("hunt_energy", 0.0)))
 
 
 func can_afford(cost: Dictionary, factor: float = 1.0) -> bool:

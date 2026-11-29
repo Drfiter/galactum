@@ -201,6 +201,14 @@ func _make_building(id: String, pos: Vector3, locked: bool, info: Dictionary) ->
 	if unbuilt:
 		lvl_l.text = U.t("Construir")
 		lvl_l.modulate = Color("ffd36a")
+	if locked or unbuilt:
+		# Las salas sin construir van en letra menor y apagada: así destacan las que ya funcionan
+		# y los rótulos no se pisan entre sí.
+		name_l.font_size = 20
+		name_l.modulate = UI.TEXT_DIM
+		name_l.offset = Vector2(0, 20)
+		lvl_l.font_size = 20
+		lvl_l.modulate.a = 0.85
 	var entry: Dictionary = {"root": root, "model": model, "name": name_l, "level": lvl_l, "locked": locked, "info": info, "unbuilt": unbuilt}
 	if not locked:
 		var scaffold := MeshInstance3D.new()

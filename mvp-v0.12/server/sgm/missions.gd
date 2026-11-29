@@ -102,7 +102,7 @@ func claim_daily(p: Dictionary, tier_index: int) -> Dictionary:
 	if tier_index < 0 or tier_index >= tiers.size():
 		return {"ok": false, "code": "INVALID", "message": U.t("Nivel inválido")}
 	var d: Dictionary = p["daily"]
-	if (d["claimed"] as Array).has(tier_index):
+	if U.has_int(d["claimed"], tier_index):
 		return {"ok": false, "code": "CLAIMED", "message": U.t("Ya reclamado")}
 	if int(d["points"]) < int(tiers[tier_index]["points"]):
 		return {"ok": false, "code": "NOT_DONE", "message": U.t("Faltan puntos")}

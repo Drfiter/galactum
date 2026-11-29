@@ -146,15 +146,15 @@ func _troop_row(key: String, have: int) -> Control:
 	top.add_child(lbl)
 	v.add_child(top)
 	var srow := UI.hbox(8)
-	var minus := UI.icon_button("ui_minus", 38, "Button")
+	var minus := UI.icon_button("ui_minus", 46, "Button")
 	var s := HSlider.new()
 	s.min_value = 0
 	s.max_value = have
 	s.step = 1
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	s.custom_minimum_size = Vector2(160, 32)
-	var plus := UI.icon_button("ui_plus", 38, "Button")
+	s.custom_minimum_size = Vector2(160, 44)
+	var plus := UI.icon_button("ui_plus", 46, "Button")
 	srow.add_child(minus)
 	srow.add_child(s)
 	srow.add_child(plus)
@@ -178,6 +178,19 @@ func _capacity() -> int:
 	return int(GameClient.me.get("caps", {}).get("march_capacity", 150))
 
 
+## Bonos del jugador más los de la formación elegida, igual que los suma el
+## servidor al despegar (fleets.gd, start_march). Así la llegada y el daño
+## estimados cambian al elegir, por ejemplo, Cuña (+15% de velocidad).
+static func with_formation(mods: Dictionary, formation: String) -> Dictionary:
+	var out: Dictionary = mods.duplicate()
+	for f: Dictionary in Catalog.troops.get("formations", []):
+		if str(f["id"]) == formation:
+			for k: String in f.get("mods", {}):
+				if out.has(k):
+					out[k] = float(out[k]) + float(f["mods"][k])
+	return out
+
+
 ## Formación de combate: bonos y penalizaciones para esta flota.
 func _formation_picker() -> Control:
 	if mission == "hunt":
@@ -193,8 +206,8 @@ func _formation_picker() -> Control:
 		var fid: String = str(f["id"])
 		var req: String = str(f.get("requires_tech", ""))
 		var locked: bool = not req.is_empty() and GameClient.tech_level(req) <= 0
-		var b := UI.button(U.t(str(f["name"])), "PrimaryButton" if fid == _formation else "TabButton", "", Vector2(0, 36))
-		b.add_theme_font_size_override("font_size", 13)
+		var b := UI.button(U.t(str(f["name"])), "PrimaryButton" if fid == _formation else "TabButton", "", Vector2(0, 44))
+		b.add_theme_font_size_override("font_size", 14)
 		b.disabled = locked
 		b.name = "Formation_" + fid
 		b.tooltip_text = U.t(str(f.get("desc", ""))) + ("\n" + U.t("Requiere investigar %s") % str(Catalog.tech(req).get("name", req)) if locked else "")
@@ -204,7 +217,9 @@ func _formation_picker() -> Control:
 			desc.text = fdesc
 			for ch: Node in flow.get_children():
 				(ch as Button).theme_type_variation = "TabButton"
-			b.theme_type_variation = "PrimaryButton")
+			b.theme_type_variation = "PrimaryButton"
+			if _summary != null:
+				_refresh())
 		if fid == _formation:
 			desc.text = fdesc
 		flow.add_child(b)
@@ -346,7 +361,7 @@ func _refresh() -> void:
 		if int(_sel[k]) > 0:
 			stacks[k] = int(_sel[k])
 	var total: int = _total()
-	var mods: Dictionary = GameClient.me.get("mods", {})
+	var mods: Dictionary = with_formation(GameClient.me.get("mods", {}), _formation)
 	var load: int = Resolver.load_of(stacks, float(mods.get("load", 0.0)))
 	var speed: float = Resolver.speed_of(stacks) * float(Catalog.cfg("march_speed_tiles_per_sec", 1.6)) * (1.0 + float(mods.get("march_speed", 0.0)))
 	var dist: float = GameClient.base_pos().distance_to(GameClient.entity_position(entity))
@@ -362,7 +377,7 @@ func _refresh() -> void:
 			var rate: float = float(Catalog.asteroid_level(int(entity.get("level", 1))).get("rate", 10)) * (1.0 + float(mods.get("gather_speed", 0.0)))
 			_summary.add_child(_line(UI.res_icon_name(str(entity.get("element", ""))), U.t("Extraerá"), U.t("%s en %s") % [U.fmt_num(amount), U.fmt_duration_short(amount / maxf(1.0, rate))], UI.GREEN))
 		"hunt":
-			var cost: int = int(Catalog.xeno_level(int(entity.get("level", 1))).get("energy", 10))
+			var cost: int = GameClient.hunt_energy_cost(int(entity.get("level", 1)))
 			var ok_e: bool = GameClient.current_energy() >= cost
 			_summary.add_child(_line("res_energy", U.t("Energía"), U.t("%d (tienes %d)") % [cost, GameClient.current_energy()], UI.TEXT if ok_e else UI.RED))
 			can = can and ok_e
@@ -483,7 +498,7 @@ func _send() -> void:
 	GameClient.intent("march", {"mission": mission, "target_id": entity["id"], "troops": stacks, "crew": _crew_sel, "formation": _formation}, func(ok: bool, payload: Dictionary) -> void:
 		if ok:
 			UI.Sfx.play("launch")
-			game.toast(U.t("Flota en ruta: %s") % {"gather": U.t("minería"), "hunt": "caza", "attack": "ataque"}.get(mission, ""), "success")
+			game.toast(U.t("Flota en ruta: %s") % {"gather": U.t("minería"), "hunt": U.t("caza"), "attack": U.t("ataque"), "reinforce": U.t("refuerzos")}.get(mission, ""), "success")
 			game.hud.hide_popup()
 			game.map_view.clear_selection()
 			close_window()

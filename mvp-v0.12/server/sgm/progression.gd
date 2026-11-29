@@ -312,6 +312,8 @@ func use_item(p: Dictionary, item_id: String, params: Dictionary) -> Dictionary:
 			Eco.apply(p, {item_id: -1, "energy": int(it.get("amount", 50))}, "use_item")
 			return _ok()
 		"shield":
+			if srv.fleets.has_attack_outbound(p["id"]):
+				return _err("ATTACKING", U.t("No puedes activar el escudo con un ataque en camino"))
 			Eco.apply(p, {item_id: -1}, "use_item")
 			p["shield_until"] = maxi(int(p.get("shield_until", 0)), U.now_ms()) + int(it.get("seconds", 900)) * 1000
 			srv.bump_base_of(p["id"])

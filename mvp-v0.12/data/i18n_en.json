@@ -652,7 +652,7 @@
 "Objetos": "Items",
 "Oculta fuerzas y al Comandante.": "Hides forces and the Commander.",
 "Ocupado": "Occupied",
-"Ocupado por %s (tile hitting: puedes atacar su flota minera)": "Occupied by %s (tile hitting: you can attack their mining fleet)",
+"Ocupado por %s: puedes atacar su flota minera": "Occupied by %s: you can attack their mining fleet",
 "Oferta desconocida": "Unknown offer",
 "Oraculo Mya": "Oracle Mya",
 "Orcus": "Orcus",
@@ -2002,5 +2002,15 @@
 "No se encontró la cuenta en el archivo.": "The account was not found in the file.",
 "Su comandante en el mismo archivo: %s · Créditos %s · Mineral %s": "Their commander in the same file: %s · Credits %s · Ore %s",
 "La contraseña no aparece en ninguna parte: solo la sal y el hash. «failed» cuenta los intentos fallidos y el token de renovación también se guarda como hash.": "The password appears nowhere: only the salt and the hash. \"failed\" counts failed attempts, and the refresh token is also stored as a hash.",
-"Abrir carpeta": "Open folder"
+"Abrir carpeta": "Open folder",
+"ataque": "attack",
+"refuerzos": "reinforcements",
+"ahora": "now",
+"Sumarse al Asedio": "Join the Rally",
+"CONEXIÓN PERDIDA": "CONNECTION LOST",
+"Sin conexión": "No connection",
+"Tienes flotas fuera: deben volver a casa antes de mover la nave.": "You have fleets out: they must return home before moving the ship.",
+"Plasma insuficiente: tienes %d y hacen falta %d.": "Not enough Plasma: you have %d and need %d.",
+"No puedes activar el escudo con un ataque en camino": "You can't activate the shield while an attack is on its way",
+"Acción no disponible": "Action not available"
 }

@@ -195,7 +195,7 @@ func claim_chest(p: Dictionary, tier_index: int) -> Dictionary:
 	if int(g["points"]) < int(tiers[tier_index]["points"]):
 		return _err("LOCKED", U.t("La Alianza aún no junta los puntos de este cofre"))
 	var claims: Array = g["chest_claims"].get(p["id"], [])
-	if claims.has(tier_index) or claims.has(float(tier_index)):
+	if U.has_int(claims, tier_index):
 		return _err("CLAIMED", U.t("Ya reclamaste este cofre"))
 	claims.append(tier_index)
 	g["chest_claims"][p["id"]] = claims
@@ -252,6 +252,8 @@ func clear_target(p: Dictionary) -> Dictionary:
 	var g: Dictionary = data(str(p.get("tag", "")))
 	if g.is_empty():
 		return _err("NO_ALLIANCE", U.t("No perteneces a una Alianza"))
+	if not str(p.get("rank", "R1")) in ["R4", "R5"]:
+		return _err("RANK", U.t("Solo los oficiales R4/R5 pueden marcar objetivos"))
 	g["target"] = {}
 	return {"ok": true}
 

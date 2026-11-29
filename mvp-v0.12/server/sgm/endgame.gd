@@ -125,21 +125,39 @@ func _spawn_hive(tier: int, rng: RandomNumberGenerator) -> Dictionary:
 	return e
 
 
+## Plataformas y Colmenas del sistema activo. Se listan una vez y se reutilizan hasta que
+## aparece o desaparece alguna entidad (antes se recorrían las ~3.000 del sistema en cada
+## tick y en cada envío del estado del jugador).
+var _list_key: String = ""
+var _platforms: Array = []
+var _hives: Array = []
+
+
+func _refresh_lists() -> void:
+	var ents: Dictionary = srv.world.entities()
+	var key: String = "%s:%d:%d" % [str(srv.current_system), srv.world.struct_rev, ents.size()]
+	if key == _list_key:
+		return
+	_list_key = key
+	_platforms = []
+	_hives = []
+	for e: Dictionary in ents.values():
+		var k: String = str(e.get("kind", ""))
+		if k == "platform":
+			_platforms.append(e)
+		elif k == "xenoform" and bool(e.get("hive", false)):
+			_hives.append(e)
+	_platforms.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["id"]) < str(b["id"]))
+
+
 func platforms() -> Array:
-	var out: Array = []
-	for e: Dictionary in srv.world.entities().values():
-		if str(e.get("kind", "")) == "platform":
-			out.append(e)
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["id"]) < str(b["id"]))
-	return out
+	_refresh_lists()
+	return _platforms.duplicate()
 
 
 func hives() -> Array:
-	var out: Array = []
-	for e: Dictionary in srv.world.entities().values():
-		if str(e.get("kind", "")) == "xenoform" and bool(e.get("hive", false)):
-			out.append(e)
-	return out
+	_refresh_lists()
+	return _hives.duplicate()
 
 
 func citadel() -> Dictionary:
@@ -406,8 +424,10 @@ func tick(now: int) -> void:
 	for r: Dictionary in srv.cur.get("hive_respawns", []):
 		if int(r["at"]) > now:
 			keep.append(r)
-		else:
-			_spawn_hive(int(r["tier"]), srv.rng)
+		elif _spawn_hive(int(r["tier"]), srv.rng).is_empty():
+			# Sin hueco libre ahora: se reintenta más tarde en vez de perder la Colmena.
+			r["at"] = now + 10000
+			keep.append(r)
 	srv.cur["hive_respawns"] = keep
 	# Las Colmenas que nadie ataca se regeneran.
 	for x: Dictionary in hives():

@@ -60,9 +60,7 @@ func setup(e: Dictionary, routes: Node3D) -> void:
 	add_child(model)
 	var shadow := MeshInstance3D.new()
 	shadow.mesh = Kit.quad(Vector2(1, 1))
-	var sm := ShaderMaterial.new()
-	sm.shader = BLOB
-	shadow.material_override = sm
+	shadow.material_override = _shadow_material()
 	shadow.position.y = -0.55
 	shadow.scale = Vector3.ONE * {"base": 4.6, "asteroid": 2.6, "xenoform": 2.2, "fleet": 2.0, "platform": 5.0}.get(kind, 2.0) * (2.0 if bool(e.get("hive", false)) else 1.0)
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -248,6 +246,17 @@ func hit_flash() -> void:
 
 func world_pos_of(tile: Vector2, h: float) -> Vector3:
 	return Vector3(tile.x, h, tile.y)
+
+
+## La sombra es idéntica en todas las entidades: un solo material compartido.
+static var _shadow_mat: ShaderMaterial
+
+
+static func _shadow_material() -> ShaderMaterial:
+	if _shadow_mat == null:
+		_shadow_mat = ShaderMaterial.new()
+		_shadow_mat.shader = BLOB
+	return _shadow_mat
 
 
 func _process(delta: float) -> void:

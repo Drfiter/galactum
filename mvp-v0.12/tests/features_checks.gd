@@ -31,6 +31,7 @@ func _ready() -> void:
 	test_endgame()
 	test_accounts()
 	test_settings_preserved()
+	test_general_fixes()
 	print("== %d OK, %d FALLIDAS ==" % [passed, failed])
 	get_tree().quit(1 if failed > 0 else 0)
 
@@ -370,6 +371,18 @@ func test_rally_and_reinforcements() -> void:
 	check(ds.has(rf["id"]), "los refuerzos defienden junto a las tropas del aliado")
 	r = intent("recall", {"fleet_id": rf["id"]})
 	check(r.get("type") == "ack" and rf["state"] == "returning", "se pueden retirar los refuerzos")
+	# Dos flotas de refuerzo enviadas a la vez no pueden superar la capacidad de la nave aliada.
+	for of: Dictionary in srv.fleets.owned_fleets(p["id"]):
+		srv.fleets.fleets().erase(of["id"])
+	p["rooms"]["fleet_hq"]["level"] = 15
+	p["rooms"]["bridge"]["level"] = 10
+	var room_left: int = srv.rally.reinforce_capacity(host) - srv.rally.stationed_total(host["id"])
+	p["troops"]["infantry_1"] = room_left + 500
+	var ra: Dictionary = intent("march", {"mission": "reinforce", "target_id": hb["id"], "troops": {"infantry_1": room_left - 20}})
+	var rb: Dictionary = intent("march", {"mission": "reinforce", "target_id": hb["id"], "troops": {"infantry_1": 100}})
+	check(ra.get("type") == "ack" and rb.get("code", "") == "CAPACITY", "los refuerzos en camino cuentan para la capacidad de la nave aliada (2.º envío: %s)" % str(rb.get("code", rb.get("type", ""))))
+	for of2: Dictionary in srv.fleets.owned_fleets(p["id"]):
+		srv.fleets.fleets().erase(of2["id"])
 	var v: Dictionary = srv.player_view(p).get("alliance_hq", {})
 	check(v.has("rallies") and v.has("reinforcements_here") and v.has("treasury") and v.has("permissions"), "la vista del cliente incluye Asedios, refuerzos, Tesorería y permisos")
 
@@ -433,6 +446,21 @@ func test_progression() -> void:
 	var f: Dictionary = srv.fleets.fleets().get(str(r.get("fleet_id", "")), {})
 	var base_pve: float = float(Eco.combat_mods(p, false)["pve_damage"])
 	check(r.get("type") == "ack" and f.get("formation", "") == "hunter" and absf(float(f["mods"]["pve_damage"]) - base_pve - 0.15) < 0.0001, "la formación Cacería suma +15%% de daño contra Xenoformas a la flota")
+	# La ventana de flota estima la llegada con la formación elegida (Cuña: +15% de velocidad).
+	const FleetDialog = preload("res://ui/panels/fleet_dialog.gd")
+	const Resolver = preload("res://server/combat/combat_resolver.gd")
+	srv.fleets.fleets().erase(str(r.get("fleet_id", "")))
+	p["tech"]["formation_wedge"] = 1
+	p["resources"]["energy"] = 100
+	var w_stacks: Dictionary = {"infantry_1": 20}
+	r = intent("march", {"mission": "hunt", "target_id": x["id"], "troops": w_stacks, "formation": "wedge"})
+	var fw: Dictionary = srv.fleets.fleets().get(str(r.get("fleet_id", "")), {})
+	var view_mods: Dictionary = srv.player_view(p)["mods"]
+	var base_speed: float = Resolver.speed_of(w_stacks) * float(Catalog.cfg("march_speed_tiles_per_sec", 1.6))
+	var ui_speed: float = base_speed * (1.0 + float(FleetDialog.with_formation(view_mods, "wedge")["march_speed"]))
+	var plain_speed: float = base_speed * (1.0 + float(view_mods["march_speed"]))
+	check(r.get("type") == "ack" and absf(ui_speed - float(fw.get("speed", 0.0))) < 0.0001 and ui_speed > plain_speed, "la ventana de flota estima la velocidad con la formación Cuña igual que el servidor (%.3f = %.3f)" % [ui_speed, float(fw.get("speed", 0.0))])
+	srv.fleets.fleets().erase(str(r.get("fleet_id", "")))
 
 
 # ---------------------------------------------------------------- fase 6
@@ -505,6 +533,21 @@ func test_liveops() -> void:
 	var pp0: int = int(srv.liveops.ensure(p)["pass"]["points"])
 	srv.on_activity(p, "xeno_kill", 2.0)
 	check(float(srv.liveops.festival(str(p["tag"]))["progress"].get("f_hunt", 0.0)) >= 1.0 and int(srv.liveops.ensure(p)["pass"]["points"]) > pp0, "sin Singularidad activa, cazar suma al Pase y al Festival (antes se cortaba)")
+	# Temporada de Caza: la ventana de flota muestra el mismo coste de Energía que cobra el servidor.
+	var res_ev: Dictionary = srv.events.data()["resource"]
+	var prev_ev: String = str(res_ev.get("id", ""))
+	res_ev["id"] = "hunting_season"
+	srv.events._apply_global_mods()
+	var lvl_x: int = 3
+	var base_cost: int = int(Catalog.xeno_level(lvl_x).get("energy", 10))
+	var server_cost: int = srv.fleets.hunt_energy(lvl_x)
+	var prev_me: Dictionary = GameClient.me
+	GameClient.me = srv.player_view(p)
+	var client_cost: int = GameClient.hunt_energy_cost(lvl_x)
+	GameClient.me = prev_me
+	check(server_cost < base_cost and client_cost == server_cost, "Temporada de Caza: el cliente muestra el coste de Energía rebajado que cobra el servidor (%d = %d, sin evento %d)" % [client_cost, server_cost, base_cost])
+	res_ev["id"] = prev_ev
+	srv.events._apply_global_mods()
 
 
 func test_expeditions() -> void:
@@ -791,3 +834,26 @@ func test_settings_preserved() -> void:
 		f.store_string(backup)
 		f.close()
 
+
+
+## Arreglos de la mejora general: reclamos tras recargar, protección al atacar y validaciones.
+func test_general_fixes() -> void:
+	print("-- Mejora general --")
+	var loaded: Array = JSON.parse_string("[0, 2]")  # como vuelven del guardado: floats
+	check(U.has_int(loaded, 2) and not U.has_int(loaded, 1), "los reclamos guardados se reconocen tras recargar la partida")
+	var p: Dictionary = me()
+	# Atacar rompe también la protección de novato o de llegada.
+	p["shield_until"] = U.now_ms() + 60000
+	p["protected_until"] = U.now_ms() + 60000
+	srv.fleets.break_protection(p)
+	check(int(p["shield_until"]) == 0 and int(p["protected_until"]) == 0, "atacar rompe el escudo y la protección")
+	# Un R1 no puede borrar el objetivo de la alianza.
+	var rank0: String = str(p.get("rank", "R1"))
+	if not str(p.get("tag", "")).is_empty():
+		p["rank"] = "R1"
+		check(str(intent("clear_target").get("code", "")) == "RANK", "solo R4/R5 pueden quitar el objetivo de la alianza")
+		p["rank"] = rank0
+	# Las acciones de demostración no existen en un servidor con cuentas.
+	srv.require_auth = true
+	check(str(intent("debug_next_day").get("code", "")) == "UNKNOWN_ACTION", "el servidor dedicado rechaza las acciones debug_")
+	srv.require_auth = false

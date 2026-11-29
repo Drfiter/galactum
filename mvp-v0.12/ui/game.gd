@@ -128,7 +128,9 @@ func _build_connecting_overlay(root: Control) -> void:
 	connecting_overlay.add_child(c)
 	var v := UI.vbox(14, BoxContainer.ALIGNMENT_CENTER)
 	c.add_child(v)
-	v.add_child(UI.title(U.t("SINCRONIZANDO SISTEMA…"), 26, UI.CYAN))
+	var ct := UI.title(U.t("SINCRONIZANDO SISTEMA…"), 26, UI.CYAN)
+	ct.name = "Title"
+	v.add_child(ct)
 	var l := UI.label(U.t("Conectando con el Servidor de Sistema Solar"), 18, UI.TEXT_DIM)
 	l.name = "Detail"
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -257,6 +259,10 @@ func _on_connection_changed(state: String, detail: String) -> void:
 		var lbl: Label = connecting_overlay.find_child("Detail", true, false)
 		if lbl != null:
 			lbl.text = detail
+		var ttl: Label = connecting_overlay.find_child("Title", true, false)
+		if ttl != null:
+			ttl.text = U.t("CONEXIÓN PERDIDA")
+			ttl.add_theme_color_override("font_color", UI.RED)
 
 
 ## Botón "atrás" de Android: cierra ventanas/fichas o vuelve a la nave.
@@ -287,6 +293,7 @@ func show_map() -> void:
 	base_view.visible = false
 	deck.activate(false)
 	map_view.visible = true
+	map_view.process_mode = Node.PROCESS_MODE_INHERIT
 	map_view.camera.make_current()
 	map_view.input_enabled = true
 	hud.set_mode(false)
@@ -295,6 +302,7 @@ func show_map() -> void:
 func show_base() -> void:
 	base_view.visible = true
 	map_view.visible = false
+	map_view.process_mode = Node.PROCESS_MODE_DISABLED  # el mapa oculto no anima ni procesa
 	deck.activate(true)
 	map_view.input_enabled = false
 	map_view.clear_selection()
@@ -382,8 +390,17 @@ func open_panel(name: String, args: Dictionary = {}) -> Control:
 
 func _close_modal(dim: Control) -> void:
 	_stack.erase(dim)
-	if is_instance_valid(dim):
+	if not is_instance_valid(dim) or dim.is_queued_for_deletion():
+		return
+	if not dim.is_visible_in_tree() or DisplayServer.get_name() == "headless":
 		dim.queue_free()
+		return
+	# Cierre con un fundido corto; deja de recibir toques al instante.
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.propagate_call("set_mouse_filter", [Control.MOUSE_FILTER_IGNORE])
+	var tw := dim.create_tween()
+	tw.tween_property(dim, "modulate:a", 0.0, 0.1)
+	tw.tween_callback(dim.queue_free)
 
 
 func close_all_panels() -> void:
@@ -606,7 +623,7 @@ func build_entity_card(c: VBoxContainer, e: Dictionary) -> void:
 						rb.pressed.connect(func() -> void: recall_fleet(str(f["id"])))
 						actions.add_child(rb)
 			else:
-				c.add_child(UI.label(U.t("Ocupado por %s (tile hitting: puedes atacar su flota minera)") % str(e.get("occupant_name", "")), 15, UI.RED))
+				c.add_child(UI.label(U.t("Ocupado por %s: puedes atacar su flota minera") % str(e.get("occupant_name", "")), 15, UI.RED))
 				var ab := UI.button(U.t("Atacar flota minera"), "DangerButton", "ui_attack", Vector2(240, 54))
 				ab.pressed.connect(func() -> void: open_fleet_dialog("attack", e))
 				actions.add_child(ab)
@@ -631,7 +648,7 @@ func build_entity_card(c: VBoxContainer, e: Dictionary) -> void:
 			var weak: String = str(sp.get("weakness", "fisica"))
 			var info2 := UI.hbox(18)
 			info2.add_child(_stat(U.t("Debilidad"), U.t("Física (+50%)") if weak == "fisica" else U.t("Energética (+50%)"), "ui_target"))
-			info2.add_child(_stat(U.t("Energía"), "%d" % int(Catalog.xeno_level(lvl2).get("energy", 10)), "res_energy"))
+			info2.add_child(_stat(U.t("Energía"), "%d" % GameClient.hunt_energy_cost(lvl2), "res_energy"))
 			info2.add_child(_stat(U.t("Botín"), U.t("MO, Créditos, Elementos"), "ui_gift"))
 			c.add_child(info2)
 			var tip: String = U.t("Envía Infantería/Cañoneros/Escudos (daño físico)") if weak == "fisica" else U.t("Envía Drones y Pilotos (daño energético)")
@@ -820,7 +837,9 @@ func build_tile_card(c: VBoxContainer, tile: Vector2i) -> void:
 	var actions := UI.hbox(10)
 	var cost: int = relocate_cost(tile)
 	var mv := UI.button(U.t("Mover Astronave aquí  (%d") % cost + U.t(" Plasma)"), "PrimaryButton", "ui_relocate", Vector2(0, 54))
-	mv.disabled = GameClient.res("plasma") < cost
+	var no_plasma: bool = GameClient.res("plasma") < cost
+	var fleets_out: bool = not (GameClient.me.get("fleets", []) as Array).is_empty()
+	mv.disabled = no_plasma or fleets_out
 	mv.pressed.connect(func() -> void: _request_relocate(tile, false))
 	actions.add_child(mv)
 	if GameClient.res("warp_jump") > 0:
@@ -828,6 +847,10 @@ func build_tile_card(c: VBoxContainer, tile: Vector2i) -> void:
 		wb.pressed.connect(func() -> void: _request_relocate(tile, true))
 		actions.add_child(wb)
 	c.add_child(actions)
+	if fleets_out:
+		c.add_child(UI.label(U.t("Tienes flotas fuera: deben volver a casa antes de mover la nave."), 14, UI.RED))
+	elif no_plasma:
+		c.add_child(UI.label(U.t("Plasma insuficiente: tienes %d y hacen falta %d.") % [int(GameClient.res("plasma")), cost], 14, UI.RED))
 	c.add_child(UI.label(U.t("La nave en tránsito no produce ni puede ser atacada. Todas tus flotas deben estar en casa."), 13, UI.TEXT_MUTED))
 
 

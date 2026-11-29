@@ -7,6 +7,15 @@ static var debug_offset_ms: int = 0
 
 
 ## Traducción (i18n): la clave es el texto en español; inglés por defecto.
+## ¿El array contiene ese entero? Tras cargar un guardado JSON los números vuelven como float
+## y Array.has(1) no encuentra 1.0, así que se compara por valor.
+static func has_int(arr: Array, n: int) -> bool:
+	for x: Variant in arr:
+		if (x is int or x is float) and int(x) == n:
+			return true
+	return false
+
+
 static func t(text: String) -> String:
 	return TranslationServer.translate(text)
 

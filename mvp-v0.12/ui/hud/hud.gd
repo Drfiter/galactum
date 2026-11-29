@@ -81,6 +81,7 @@ func _build_top() -> void:
 	var h := UI.hbox(10)
 	top_bar.add_child(h)
 	var av_btn := Button.new()
+	UI.click(av_btn)
 	av_btn.flat = true
 	av_btn.custom_minimum_size = Vector2(54, 54)
 	av_btn.focus_mode = Control.FOCUS_NONE
@@ -100,6 +101,7 @@ func _build_top() -> void:
 	nv.add_child(power_label)
 	h.add_child(nv)
 	var strip_btn := Button.new()
+	UI.click(strip_btn)
 	strip_btn.flat = true
 	strip_btn.focus_mode = Control.FOCUS_NONE
 	strip_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -147,6 +149,7 @@ func _build_fleet_panel() -> void:
 
 func _build_bottom() -> void:
 	toggle_btn = Button.new()
+	UI.click(toggle_btn)
 	toggle_btn.focus_mode = Control.FOCUS_NONE
 	toggle_btn.custom_minimum_size = Vector2(108, 108)
 	var round_sb := UI.sb(Color("123a6b"), UI.CYAN, 54, 3, 0)
@@ -177,6 +180,7 @@ func _build_bottom() -> void:
 	add_child(menu_bar)
 	for entry: Array in [["missions", U.t("Misiones"), "ui_missions"], ["reports", U.t("Informes"), "ui_reports"], ["alliance", U.t("Alianza"), "ui_alliance"], ["galaxy", U.t("Galaxia"), "ui_galaxy"], ["shop", U.t("Tienda"), "ui_shop"], ["inventory", U.t("Objetos"), "ui_inventory"], ["lab", U.t("Laboratorio"), "ui_lab"], ["settings", U.t("Menú"), "ui_settings"]]:
 		var b := Button.new()
+		UI.click(b)
 		b.theme_type_variation = "TabButton"
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(88, 72)
@@ -216,6 +220,7 @@ func _build_features() -> void:
 
 func add_feature(key: String, text: String, icon_name: String, col: Color) -> void:
 	var b := Button.new()
+	UI.click(b)
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(72, 72)
 	var st := UI.sb(col.darkened(0.35), col.lightened(0.35), 36, 3, 0)
@@ -257,7 +262,7 @@ func _build_minimap() -> void:
 	system_chip.add_theme_font_size_override("font_size", 15)
 	system_chip.pressed.connect(func() -> void: game.open_panel("galaxy"))
 	add_child(system_chip)
-	var home := UI.icon_button("ui_home", 34, "GhostButton")
+	var home := UI.icon_button("ui_home", 44, "GhostButton")
 	home.pressed.connect(func() -> void: game.focus_tile(GameClient.base_pos()))
 	h.add_child(home)
 
@@ -588,7 +593,7 @@ func _fleet_row(f: Dictionary) -> Control:
 	v.add_child(bar)
 	h.add_child(v)
 	if f["state"] != "returning":
-		var rb := UI.icon_button("ui_recall", 38, "GhostButton")
+		var rb := UI.icon_button("ui_recall", 46, "GhostButton")
 		rb.pressed.connect(func() -> void: game.recall_fleet(str(f["id"])))
 		h.add_child(rb)
 	card.set_meta("fleet", f)

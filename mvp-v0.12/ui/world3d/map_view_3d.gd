@@ -16,7 +16,7 @@ const PITCH_DEG: float = 52.0
 const FOV: float = 38.0
 const MIN_DIST: float = 16.0
 const MAX_DIST: float = 78.0
-const TAP_SLOP: float = 14.0
+const TAP_SLOP: float = 20.0
 
 signal entity_tapped(id: String)
 signal empty_tapped(tile: Vector2i)
@@ -159,7 +159,13 @@ func set_zoom(z: float) -> void:
 
 
 func select(id: String) -> void:
+	if id != selected_id:
+		_sel_pop = 1.0
+		if nodes.has(selected_id):
+			(nodes[selected_id] as Node3D).set_labels_visible(_labels_on)
 	selected_id = id
+	if nodes.has(id):
+		(nodes[id] as Node3D).set_labels_visible(true)
 	dest_marker_tile = Vector2i(-1, -1)
 
 
@@ -169,6 +175,8 @@ func set_destination_marker(tile: Vector2i) -> void:
 
 
 func clear_selection() -> void:
+	if nodes.has(selected_id):
+		(nodes[selected_id] as Node3D).set_labels_visible(_labels_on)
 	selected_id = ""
 	dest_marker_tile = Vector2i(-1, -1)
 
@@ -176,6 +184,8 @@ func clear_selection() -> void:
 # ---------------------------------------------------------------- réplica
 
 var _floor_mat: ShaderMaterial
+var _sel_pop: float = 0.0           # 1 → 0: el anillo de selección "cae" sobre el objetivo
+var _pop_in_enabled: bool = false   # se activa tras la carga inicial del mapa
 
 
 ## Cada Sistema Solar tiene su propia nebulosa (tono derivado del sistema).
@@ -267,7 +277,7 @@ func _on_world_changed(added: Array, updated: Array, removed: Array) -> void:
 	for id: Variant in removed:
 		var sid: String = str(id)
 		if nodes.has(sid):
-			(nodes[sid] as Node).queue_free()
+			_pop_out(nodes[sid] as Node3D)
 			nodes.erase(sid)
 		if sid == selected_id:
 			selected_id = ""
@@ -283,9 +293,26 @@ func _upsert(e: Dictionary) -> void:
 	n.setup(e, _routes_root)
 	n.set_labels_visible(_labels_on)
 	nodes[id] = n
+	# Aparición suave (salvo en la carga inicial, donde llegan cientos a la vez).
+	if _pop_in_enabled:
+		n.scale = Vector3.ONE * 0.01
+		var tw := n.create_tween()
+		tw.tween_property(n, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Se encoge y se libera: un asteroide agotado o una flota que llega no desaparece en seco.
+func _pop_out(n: Node3D) -> void:
+	if not is_visible_in_tree():
+		n.queue_free()
+		return
+	var tw := n.create_tween()
+	tw.tween_property(n, "scale", Vector3.ONE * 0.01, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(n.queue_free)
 
 
 func _on_fx(kind: String, pos: Vector2, own: bool) -> void:
+	if not is_visible_in_tree():
+		return  # Desde la nave no se ve el mapa: no gastar en efectos.
 	var col: Color = Color("b388ff") if kind == "hunt" else (Color("3fd0ff") if own else Color("ffb347"))
 	var center := Vector3(pos.x, 1.4, pos.y)
 	var rng := RandomNumberGenerator.new()
@@ -342,7 +369,7 @@ func _after_camera_change() -> void:
 	if show != _labels_on:
 		_labels_on = show
 		for id: String in nodes:
-			(nodes[id] as Node3D).set_labels_visible(show)
+			(nodes[id] as Node3D).set_labels_visible(show or id == selected_id)
 	camera_moved.emit(_target)
 
 
@@ -361,6 +388,8 @@ func _ground_at(screen: Vector2) -> Vector3:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if not _pop_in_enabled and _t > 1.5:
+		_pop_in_enabled = true
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta)
 		_update_camera()
@@ -379,7 +408,8 @@ func _process(delta: float) -> void:
 		_sel_ring.visible = true
 		_sel_ring.position = Vector3(n.position.x, 0.08, n.position.z)
 		var s: float = {"base": 7.0, "asteroid": 3.6, "xenoform": 3.8, "fleet": 3.0, "platform": 9.0}.get(n.kind, 3.0)
-		_sel_ring.scale = Vector3.ONE * (s + sin(_t * 4.0) * 0.15)
+		_sel_pop = maxf(0.0, _sel_pop - delta * 5.0)
+		_sel_ring.scale = Vector3.ONE * (s + sin(_t * 4.0) * 0.15) * (1.0 + _sel_pop * 0.6)
 		_sel_ring.rotation.y += delta * 0.8
 	else:
 		_sel_ring.visible = false
@@ -521,7 +551,7 @@ func _handle_tap(screen: Vector2) -> void:
 			continue
 		var sp: Vector2 = camera.unproject_position(wp)
 		var r: float = {"base": 95.0, "asteroid": 55.0, "xenoform": 60.0, "fleet": 45.0, "platform": 130.0}.get(n.kind, 50.0) * scale_px * (1.8 if bool(n.data.get("hive", false)) else 1.0)
-		r = maxf(r, 26.0)
+		r = maxf(r, 36.0)
 		var d: float = sp.distance_to(screen)
 		if n.kind == "fleet":
 			d += 6.0

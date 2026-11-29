@@ -6,7 +6,7 @@ Estrategia espacial MMO inspirada en *Lords Mobile*: tu **Astronave** es tu base
 
 ## 1. Ejecutar en PC (Windows)
 
-**Lo más rápido (sin instalar nada):** en el repositorio, abre `releases/windows/Galactum-2026-11-12-v0.12.4-windows.zip`, extrae `Galactum.exe` y haz doble clic. Si Windows muestra «Windows protegió su PC»: *Más información* → *Ejecutar de todas formas* (el ejecutable no tiene firma digital). Incluye JUGAR y JUGAR CON CUENTA.
+**Lo más rápido (sin instalar nada):** en el repositorio, abre `releases/windows/Galactum-2026-11-29-v0.12.5-windows.zip`, extrae `Galactum.exe` y haz doble clic. Si Windows muestra «Windows protegió su PC»: *Más información* → *Ejecutar de todas formas* (el ejecutable no tiene firma digital). Incluye JUGAR, JUGAR CON CUENTA y la mejora general de mecánicas, interfaz y rendimiento.
 
 
 1. Copia `Godot_v4.6.2-stable_win64.exe` dentro de la carpeta `Godot/` (es el mismo ejecutable de la demo anterior).
@@ -130,7 +130,7 @@ Abre la carpeta `mvp-v0.12` en Visual Studio Code; te sugerirá la extensión **
 
 ## 4. Exportar a Android (APK)
 
-**Instalar el APK ya compilado:** el más reciente es `releases/android/Galactum-2026-11-12-v0.12.4.apk` (v0.12.4: todo lo de noviembre más JUGAR CON CUENTA). Se instala encima del v0.12.3. Si tienes la versión del 25/10, desinstálala primero: está firmada con otra clave. Cópialo al teléfono (o descárgalo directo en él), ábrelo y, cuando Android lo pida, permite *Instalar apps desconocidas* para esa app (Archivos/Chrome). Requiere Android 7.0+ (ARM 32/64 bits). Se juega en horizontal y sin conexión.
+**Instalar el APK ya compilado:** el más reciente es `releases/android/Galactum-2026-11-29-v0.12.5.apk` (v0.12.5: todo lo de noviembre, JUGAR CON CUENTA y la mejora general). **Está firmado con una clave nueva:** si tienes instalada una versión anterior (v0.12.4, v0.12.3 o la del 25/10), desinstálala primero; si no, Android dirá «La app no se instaló». Cópialo al teléfono (o descárgalo directo en él), ábrelo y, cuando Android lo pida, permite *Instalar apps desconocidas* para esa app (Archivos/Chrome). Requiere Android 7.0+ (ARM 32/64 bits). Se juega en horizontal y sin conexión.
 
 **Exportarlo tú mismo:**
 

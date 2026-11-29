@@ -247,6 +247,8 @@ func accept(p: Dictionary, pid: String) -> Dictionary:
 	var a: Dictionary = _a(tag)
 	if not a["requests"].has(pid):
 		return _err("NO_REQUEST", U.t("No hay solicitud de ese comandante"))
+	if srv.social.members(tag).size() >= max_members(tag):
+		return _err("FULL", U.t("La alianza está llena"))
 	var cand: Dictionary = srv.player(pid)
 	a["requests"].erase(pid)
 	if cand.is_empty() or not _can_leave(cand).is_empty():

@@ -28,6 +28,22 @@ func _err(code: String, message: String) -> Dictionary:
 	return {"ok": false, "code": code, "message": message}
 
 
+## Quien ataca a otro comandante pierde su escudo y su protección de novato o de llegada.
+func break_protection(p: Dictionary) -> void:
+	p["shield_until"] = 0
+	p["protected_until"] = 0
+	srv.bump_base_of(p["id"])
+	srv.mark_player_dirty(p["id"])
+
+
+## ¿Tiene una flota de ataque en camino hacia otro comandante?
+func has_attack_outbound(pid: String) -> bool:
+	for f: Dictionary in owned_fleets(pid):
+		if str(f.get("mission", "")) == "attack" and str(f.get("state", "")) == "outbound":
+			return true
+	return false
+
+
 func owned_fleets(pid: String) -> Array:
 	var out: Array = []
 	for id: String in fleets():
@@ -142,11 +158,12 @@ func start_march(p: Dictionary, mission: String, target_id: String, troops: Dict
 			return _err("CAPACITY", U.t("Supera la capacidad de la flota (%d)") % Eco.march_capacity(p))
 		if not Eco.remove_troops(p["troops"], clean):
 			return _err("NOT_ENOUGH_TROOPS", U.t("No tienes esas fuerzas en la nave"))
+	var energy_paid: int = 0
 	if mission == "hunt":
-		Eco.apply(p, {"energy": -hunt_energy(int(target["level"]))}, "hunt_energy")
+		energy_paid = hunt_energy(int(target["level"]))
+		Eco.apply(p, {"energy": -energy_paid}, "hunt_energy")
 	if mission == "attack":
-		p["shield_until"] = 0  # Atacar rompe el Campo de Distorsión.
-		srv.bump_base_of(p["id"])
+		break_protection(p)  # Atacar rompe el Campo de Distorsión y la protección.
 
 	var origin: Vector2 = U.v2(base["pos"])
 	var dest: Vector2 = U.v2(target["pos"])
@@ -168,6 +185,7 @@ func start_march(p: Dictionary, mission: String, target_id: String, troops: Dict
 		"depart_ts": now,
 		"arrive_ts": now + travel_ms,
 		"state": "outbound",
+		"energy_paid": energy_paid,
 		"troops": clean,
 		"wounded": {},
 		"cargo": {},
@@ -229,7 +247,7 @@ func _crew_exp(f: Dictionary, amount: int) -> Array:
 
 
 func hunt_energy(level: int) -> int:
-	return maxi(1, int(round(float(Catalog.xeno_level(level).get("energy", 10)) * (1.0 + Eco.event_factor("hunt_energy")))))
+	return Catalog.hunt_energy_cost(level, Eco.event_factor("hunt_energy"))
 
 
 func _validate_attack_target(p: Dictionary, target: Dictionary) -> Dictionary:
@@ -281,9 +299,18 @@ func recall(p: Dictionary, fleet_id: String) -> Dictionary:
 # ---------------------------------------------------------------- simulación
 
 func tick(now: int) -> void:
-	var ids: Array = fleets().keys()
-	ids.sort_custom(func(a: String, b: String) -> bool:
-		return int(fleets()[a]["arrive_ts"]) < int(fleets()[b]["arrive_ts"]))
+	# Solo se ordenan las flotas a las que les toca algo en este tick (normalmente 0 a 2),
+	# no todas las del sistema: mismo orden de resolución con mucho menos trabajo.
+	var all: Dictionary = fleets()
+	var ids: Array = []
+	for fid: String in all:
+		var ff: Dictionary = all[fid]
+		var due: int = int(ff["work_end"]) if ff["state"] == "working" else int(ff["arrive_ts"])
+		if now >= due:
+			ids.append(fid)
+	if ids.size() > 1:
+		ids.sort_custom(func(a: String, b: String) -> bool:
+			return int(all[a]["arrive_ts"]) < int(all[b]["arrive_ts"]))
 	for id: String in ids:
 		if not fleets().has(id):
 			continue
@@ -451,7 +478,8 @@ func _arrive_hunt(f: Dictionary, now: int) -> void:
 	var x: Dictionary = srv.world.get_entity(f["target_id"])
 	if x.is_empty() or int(x.get("hp", 0)) <= 0:
 		_note(f, U.t("La xenoforma ya fue abatida por otro comandante"))
-		var refund: int = 5
+		# Se devuelve lo que costó despegar (flotas de guardados antiguos: el mínimo de antes).
+		var refund: int = int(f.get("energy_paid", 5))
 		Eco.apply(p, {"energy": refund}, "hunt_refund")
 		_start_return(f, now, U.v2(f["target"]))
 		return
