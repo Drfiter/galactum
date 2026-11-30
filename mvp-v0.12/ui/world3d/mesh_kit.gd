@@ -136,7 +136,36 @@ static func hash01(text: String, salt: int = 0) -> float:
 
 # ---------------------------------------------------------------- modelos
 
-## Astronave (base del jugador): fuselaje blanco, alas y franjas del color de relación.
+const SHIP_MODEL_PATH := "res://assets/models/nave/astronave.glb"
+## Largo de la Astronave importada, en unidades del mundo (sin la escala de la entidad).
+const SHIP_MODEL_LENGTH := 4.5
+
+
+## Astronave tal como la ven todos en el mundo: el modelo 3D importado
+## (assets/models/nave/astronave.glb), con la proa hacia -Z y centrado en su altura.
+## El color de relación lo siguen marcando el anillo y el nombre de la entidad.
+## Si el modelo no se puede cargar, vuelve a la nave hecha en código.
+static func ship_model(team: Color) -> Node3D:
+	var root := Node3D.new()
+	# load() ya deja el recurso en la caché de Godot: no hace falta guardarlo aquí.
+	var scene: PackedScene = load(SHIP_MODEL_PATH) as PackedScene if ResourceLoader.exists(SHIP_MODEL_PATH) else null
+	if scene == null:
+		var mi := MeshInstance3D.new()
+		mi.mesh = ship(team)
+		mi.material_override = material(0.04)
+		root.add_child(mi)
+		return root
+	var inst: Node3D = scene.instantiate()
+	# El .glb mide 1 de largo sobre X con la proa en -X y la quilla en y=0.
+	inst.rotation_degrees = Vector3(0, -90, 0)
+	inst.scale = Vector3.ONE * SHIP_MODEL_LENGTH
+	inst.position.y = -SHIP_MODEL_LENGTH * 0.115
+	root.add_child(inst)
+	return root
+
+
+## Astronave hecha en código: fuselaje blanco, alas y franjas del color de relación.
+## Respaldo de ship_model() si falta el modelo importado.
 static func ship(team: Color) -> ArrayMesh:
 	var key: String = "ship|" + team.to_html()
 	if _cache.has(key):
