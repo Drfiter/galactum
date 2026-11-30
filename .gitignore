@@ -3,3 +3,6 @@
 /android/
 /builds/
 *.log
+
+# Versiones de Windows ya extraídas: el .exe pesa más de 100 MB (en git va solo el .zip)
+releases/windows/*-windows/
