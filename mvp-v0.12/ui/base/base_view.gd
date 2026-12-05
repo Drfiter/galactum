@@ -14,7 +14,8 @@ const QUEUE_INFO: Array = [
 ]
 
 var game: Node
-var deck: Node3D
+var deck: Node
+var _view_btn: Button
 var _content: Control
 var _queue_row: HBoxContainer
 var _queue_chips: Dictionary = {}
@@ -40,6 +41,13 @@ func setup(game_node: Node) -> void:
 	head.add_child(UI.spacer())
 	_stats_label = UI.outline(UI.label("", 15, UI.TEXT, "semibold"), 6)
 	head.add_child(_stats_label)
+	_view_btn = UI.button("", "GhostButton", "", Vector2(0, 40))
+	_view_btn.add_theme_font_size_override("font_size", 14)
+	_view_btn.pressed.connect(func() -> void:
+		game.set_side_view(not game.side_view)
+		_update_view_btn())
+	head.add_child(_view_btn)
+	_update_view_btn.call_deferred()
 	v.add_child(head)
 	_queue_row = UI.hbox(8)
 	v.add_child(_queue_row)
@@ -52,6 +60,10 @@ func setup(game_node: Node) -> void:
 
 ## Borde inferior (en pantalla) de la barra de colas: desde ahí hacia abajo la
 ## cubierta 3D queda libre de paneles.
+func _update_view_btn() -> void:
+	_view_btn.text = U.t("Vista 3D") if game.side_view else U.t("Vista lateral")
+
+
 func free_area_top() -> float:
 	return _queue_row.get_global_rect().end.y
 

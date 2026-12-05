@@ -25,6 +25,7 @@ func _ready() -> void:
 	await test_coords_follow_relocation()
 	test_no_internal_state_names()
 	await test_deck_labels_fit()
+	await test_side_view()
 	await test_alliance_chat_tags()
 	test_no_commander_named_like_crew()
 	await test_audio()
@@ -248,3 +249,28 @@ func _find_button(root: Node, text_part: String) -> Button:
 
 func _wait(s: float) -> void:
 	await get_tree().create_timer(s).timeout
+
+
+## Vista lateral de la nave: todas las salas, estado abierto/cerrado según lo
+## construido, tripulantes caminando y cambio a la vista 3D y de vuelta.
+func test_side_view() -> void:
+	game.show_base()
+	await _wait(0.5)
+	var sv: Control = game.deck_side
+	check(game.deck == sv and sv.visible, "la nave se muestra en vista lateral por defecto")
+	check(sv.rooms.size() == Catalog.room_order.size(), "la vista lateral tiene todas las salas del catálogo (%d)" % sv.rooms.size())
+	var ok_state: bool = true
+	for id: String in sv.rooms:
+		var built: bool = not Catalog.room(id).has("unlock") or GameClient.room_level(id) > 0
+		if sv.rooms[id].built != built:
+			ok_state = false
+	check(ok_state, "cada sala aparece abierta si está construida y con persiana si no")
+	var crew_active: int = (GameClient.me.get("crew", {}).get("active", []) as Array).size()
+	check(sv._walkers.size() == 1 + crew_active, "camina el Comandante y cada tripulante activo (%d)" % sv._walkers.size())
+	check(sv.deck_reach_x(0) > 0.0, "la cubierta del Puente es transitable")
+	game.set_side_view(false)
+	await _wait(0.3)
+	check(game.deck == game.deck_3d and not sv.visible, "el botón cambia a la cubierta 3D")
+	game.set_side_view(true)
+	await _wait(0.3)
+	check(game.deck == sv and sv.visible, "y vuelve a la vista lateral")

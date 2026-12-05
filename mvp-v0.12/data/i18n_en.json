@@ -2012,5 +2012,9 @@
 "Tienes flotas fuera: deben volver a casa antes de mover la nave.": "You have fleets out: they must return home before moving the ship.",
 "Plasma insuficiente: tienes %d y hacen falta %d.": "Not enough Plasma: you have %d and need %d.",
 "No puedes activar el escudo con un ataque en camino": "You can't activate the shield while an attack is on its way",
-"Acción no disponible": "Action not available"
+"Acción no disponible": "Action not available",
+"Vista 3D": "3D view",
+"Vista lateral": "Side view",
+"¡Nv %d!": "Lv %d!",
+"Puente Nv %d": "Bridge Lv %d"
 }
