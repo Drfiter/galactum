@@ -39,7 +39,7 @@ func build() -> void:
 	var tabs := UI.hbox(8)
 	body.add_child(tabs)
 	for t: Array in [["offers", U.t("Materia Oscura"), "res_dark_matter"], ["ships", U.t("Naves"), "ui_ship"], ["items", U.t("Objetos"), "ui_inventory"], ["resources", U.t("Recursos"), "ui_cargo"], ["prices", U.t("Tabla de precios"), "ui_reports"]]:
-		var b := UI.button(t[1], "PrimaryButton" if t[0] == tab else "TabButton", t[2], Vector2(0, 48))
+		var b := UI.button(t[1], "TabActive" if t[0] == tab else "TabButton", t[2], Vector2(0, 48))
 		var key: String = t[0]
 		b.pressed.connect(func() -> void:
 			args["tab"] = key
@@ -75,7 +75,8 @@ func _offers() -> void:
 	var bought: Array = GameClient.me.get("shop", {}).get("packs_bought", [])
 	for pk: Dictionary in Catalog.shop.get("packs", []):
 		var once: bool = bool(pk.get("once", false))
-		var card := UI.panel("CardGold" if once else "Card")
+		# Materia Oscura = premium (violeta); el pack único destaca en dorado.
+		var card := UI.panel("CardGold" if once else "CardViolet")
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var v := UI.vbox(6, BoxContainer.ALIGNMENT_CENTER)
 		card.add_child(v)
@@ -85,7 +86,7 @@ func _offers() -> void:
 		var ic := UI.icon("res_dark_matter", 54)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(ic)
-		var amt := UI.title(U.fmt_int(int(pk["mo"])) + U.t(" MO"), 22, Color("e2b8ff"))
+		var amt := UI.label(U.fmt_int(int(pk["mo"])) + U.t(" MO"), 24, UI.PURPLE.lerp(UI.TEXT, 0.3), "bold")
 		amt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(amt)
 		if int(pk.get("bonus_pct", 0)) > 0:
@@ -101,7 +102,7 @@ func _offers() -> void:
 			vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(vl)
 		var done: bool = once and bought.has(pk["id"])
-		var b := UI.button(U.t("Comprado") if done else _usd(float(pk["usd"])), "GreenButton", "", Vector2(0, 50))
+		var b := UI.button(U.t("Comprado") if done else _usd(float(pk["usd"])), "GoldButton", "", Vector2(0, 50))
 		b.disabled = done
 		var pid: String = str(pk["id"])
 		var pname: String = U.t(str(pk["name"]))
@@ -110,9 +111,10 @@ func _offers() -> void:
 			game.confirm(U.t("Compra SIMULADA de «%s» por %s. En la versión final se cobraría a través de Google Play; en la demo no se cobra nada.") % [pname, _usd(price)], func() -> void:
 				send("buy_pack", {"pack": pid}, func(p: Dictionary) -> void:
 					game.show_reward(p.get("reward", {}), pname)
-					rebuild()), U.t("Comprar (simulado)"), "GreenButton"))
+					rebuild()), U.t("Comprar (simulado)"), "GoldButton"))
 		v.add_child(b)
 		grid.add_child(card)
+	_reveal(grid)
 
 
 ## Cascos de la Astronave: se compran con MO, se equipan y todos los ven en el mapa.
@@ -133,19 +135,37 @@ func _ships() -> void:
 		var hname: String = U.t(str(hl["name"]))
 		var price: int = int(hl.get("price_mo", 0))
 		var is_on: bool = hid == equipped
-		var card := UI.panel("CardGold" if is_on else "Card")
+		var is_owned: bool = owned.has(hid)
+		# Equipada = selección actual (cian); el resto, tarjeta neutra.
+		var card := UI.panel("CardHi" if is_on else "Card")
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var v := UI.vbox(6, BoxContainer.ALIGNMENT_CENTER)
 		card.add_child(v)
+		# Cabecera: categoría a la izquierda y estado de desbloqueo a la derecha.
+		var top := UI.hbox(6)
+		top.add_child(_tag(U.t("Casco · Cosmético"), UI.TEXT_DIM))
+		top.add_child(UI.spacer())
+		if is_on:
+			top.add_child(_tag(U.t("Equipada"), UI.CYAN, "ui_check"))
+		elif is_owned:
+			top.add_child(_tag(U.t("En propiedad"), UI.GREEN))
+		else:
+			top.add_child(_tag(U.t("Bloqueada"), UI.TEXT_MUTED, "ui_lock"))
+		v.add_child(top)
 		var pic := UI.image(UI.tex("res://assets/models/naves/%s_preview.png" % hid), Vector2(320, 150))
 		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(pic)
-		var nl := UI.label(hname, 17, UI.GOLD if is_on else UI.TEXT, "bold")
+		var nl := UI.label(hname, 18, UI.TEXT, "bold")
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(nl)
-		var dl := UI.wrap(UI.label(U.t(str(hl.get("desc", ""))), 12, UI.TEXT_DIM))
+		var dl := UI.wrap(UI.label(U.t(str(hl.get("desc", ""))), 13, UI.TEXT_DIM))
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(dl)
+		# Comparación con el equipo actual: los cascos son estéticos.
+		if not is_on:
+			var cmp := UI.label(U.t("Mismas estadísticas que tu casco actual"), 13, UI.TEXT_MUTED)
+			cmp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(cmp)
 		var b: Button
 		if is_on:
 			b = UI.button(U.t("Equipada"), "Button", "ui_check", Vector2(0, 46))
@@ -156,15 +176,16 @@ func _ships() -> void:
 				game.toast(U.t("Tu Astronave ahora luce el casco %s") % hname, "success")
 				rebuild()))
 		else:
-			b = UI.button(U.t("%s MO") % U.fmt_int(price), "GreenButton", "res_dark_matter", Vector2(0, 46))
+			b = UI.button(U.t("%s MO") % U.fmt_int(price), "GoldButton", "res_dark_matter", Vector2(0, 46))
 			b.disabled = GameClient.res("dark_matter") < price
 			b.pressed.connect(func() -> void:
 				game.confirm(U.t("¿Comprar el casco «%s» por %s MO? Se equipará en tu Astronave.") % [hname, U.fmt_int(price)], func() -> void:
 					send("buy_hull", {"ship": hid}, func(_p: Dictionary) -> void:
 						game.toast(U.t("Compraste el casco %s") % hname, "success")
-						rebuild()), U.t("Comprar"), "GreenButton"))
+						rebuild()), U.t("Comprar"), "GoldButton"))
 		v.add_child(b)
 		grid.add_child(card)
+	_reveal(grid)
 
 
 func _items() -> void:
@@ -186,11 +207,11 @@ func _items() -> void:
 		var v := UI.vbox(2)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(UI.label("%s  ·  %s ×%d" % [U.t(str(it["name"])), U.t("tienes"), GameClient.res(item_id)], 15, UI.TEXT, "bold"))
-		v.add_child(UI.wrap(UI.label(U.t(str(it.get("desc", ""))), 12, UI.TEXT_DIM)))
+		v.add_child(UI.wrap(UI.label(U.t(str(it.get("desc", ""))), 13, UI.TEXT_DIM)))
 		h.add_child(v)
 		var bv := UI.vbox(4)
 		for qty: int in [1, 10]:
-			var b := UI.button(U.t("×%d  ·  %s MO") % [qty, U.fmt_int(price * qty)], "PrimaryButton" if qty == 1 else "Button", "", Vector2(150, 40))
+			var b := UI.button(U.t("×%d  ·  %s MO") % [qty, U.fmt_int(price * qty)], "GoldButton" if qty == 1 else "Button", "", Vector2(150, 40))
 			b.disabled = GameClient.res("dark_matter") < price * qty
 			var q: int = qty
 			b.pressed.connect(func() -> void: send("buy_item", {"item": item_id, "qty": q}, func(_p: Dictionary) -> void:
@@ -220,7 +241,7 @@ func _resources() -> void:
 		v.add_child(UI.label("+%s" % U.fmt_int(int(b["amount"])), 18, UI.GREEN, "bold"))
 		v.add_child(UI.label(Catalog.res_name(res_id), 14, UI.TEXT_DIM))
 		h.add_child(v)
-		var bt := UI.button(U.t("%s MO") % U.fmt_int(price), "PrimaryButton", "", Vector2(110, 46))
+		var bt := UI.button(U.t("%s MO") % U.fmt_int(price), "GoldButton", "", Vector2(110, 46))
 		bt.disabled = GameClient.res("dark_matter") < price
 		var bid: String = str(b["id"])
 		bt.pressed.connect(func() -> void: send("buy_bundle", {"bundle": bid}, func(_p: Dictionary) -> void:
@@ -263,8 +284,31 @@ func _prices() -> void:
 		nh.add_child(UI.icon(UI.res_icon_name(id), 24))
 		nh.add_child(UI.label(Catalog.res_name(id), 15, UI.TEXT, "semibold"))
 		h.add_child(nh)
-		for cell: Array in [["×" + U.fmt_int(qty), 160, UI.TEXT_DIM], [U.t("%s MO") % (("%.1f" % mo) if mo < 10.0 else U.fmt_int(int(round(mo)))), 180, Color("e2b8ff")], [_usd(mo / rate), 180, UI.GREEN]]:
+		for cell: Array in [["×" + U.fmt_int(qty), 160, UI.TEXT_DIM], [U.t("%s MO") % (("%.1f" % mo) if mo < 10.0 else U.fmt_int(int(round(mo)))), 180, UI.PURPLE.lerp(UI.TEXT, 0.3)], [_usd(mo / rate), 180, UI.GREEN]]:
 			var l := UI.label(cell[0], 15, cell[2], "semibold")
 			l.custom_minimum_size.x = cell[1]
 			h.add_child(l)
 		list.add_child(card)
+
+
+## Etiqueta pequeña (categoría o estado) con icono opcional.
+func _tag(text: String, col: Color, icon_name: String = "") -> Control:
+	var p := PanelContainer.new()
+	var st := UI.sb(Color(col, 0.1), Color(col, 0.35), UI.CUT_S, 1, 2)
+	st.content_margin_left = 6
+	st.content_margin_right = 6
+	p.add_theme_stylebox_override("panel", st)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := UI.hbox(4)
+	if not icon_name.is_empty():
+		h.add_child(UI.icon(icon_name, 14, col))
+	h.add_child(UI.label(text, 13, col, "semibold"))
+	p.add_child(h)
+	return p
+
+
+## Entrada escalonada de las tarjetas cuando ya tienen tamaño.
+func _reveal(grid: Control) -> void:
+	get_tree().process_frame.connect(func() -> void:
+		if is_instance_valid(grid):
+			UI.Motion.stagger(grid), CONNECT_ONE_SHOT)

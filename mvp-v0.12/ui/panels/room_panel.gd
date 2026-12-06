@@ -64,7 +64,7 @@ func build() -> void:
 	var eff_box := UI.vbox(4)
 	left.add_child(eff_box)
 	for line: String in _effect_lines(lvl):
-		eff_box.add_child(UI.wrap(UI.label(line, 14, UI.TEXT), 300))
+		eff_box.add_child(_effect_row(line))
 
 	# Columna derecha.
 	var right := UI.vbox(12)
@@ -101,6 +101,49 @@ func _effect_lines(lvl: int) -> Array:
 	return out
 
 
+## Fila de efecto "actual » siguiente": el valor nuevo en verde (beneficio).
+func _effect_row(line: String) -> Control:
+	var parts: PackedStringArray = line.split("  »  ")
+	if parts.size() != 2:
+		return UI.wrap(UI.label(line, 14, UI.TEXT), 300)
+	var f := UI.flow(6, 2)
+	f.custom_minimum_size.x = 300
+	f.add_child(UI.label(parts[0], 14, UI.TEXT))
+	f.add_child(UI.label("→", 14, UI.TEXT_MUTED, "bold"))
+	f.add_child(UI.label(parts[1], 14, UI.GREEN, "bold"))
+	return f
+
+
+## Placas "Nv actual → Nv siguiente" y barra de nivel (avance hacia el máximo).
+func _level_compare(lvl: int, target: int) -> Control:
+	var v := UI.vbox(6)
+	var h := UI.hbox(10)
+	v.add_child(h)
+	h.add_child(_level_plate(lvl, UI.TEXT_DIM, Color("13223a")))
+	var arrow := UI.label("➜", 22, UI.GOLD, "bold")
+	arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	h.add_child(arrow)
+	h.add_child(_level_plate(target, Color("1c1204"), UI.GOLD))
+	h.add_child(UI.spacer())
+	var maxl: int = Catalog.room_max_level()
+	h.add_child(UI.label(U.t("Nv %d") % lvl + " / %d" % maxl, 14, UI.TEXT_MUTED, "semibold"))
+	var bar := UI.progress(0.0, float(maxl), UI.GOLD, 6)
+	v.add_child(bar)
+	UI.Motion.bar_to(bar, float(lvl))
+	return v
+
+
+func _level_plate(level: int, fg: Color, bg: Color) -> Control:
+	var p := PanelContainer.new()
+	var st := UI.sb(bg, bg.lightened(0.25), UI.CUT_S, 1, 6)
+	st.content_margin_left = 12
+	st.content_margin_right = 12
+	p.add_theme_stylebox_override("panel", st)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(UI.label(U.t("Nv %d") % level, 18, fg, "bold"))
+	return p
+
+
 func _upgrade_section(lvl: int) -> Control:
 	var card := UI.panel("CardHi")
 	var v := UI.vbox(8)
@@ -116,7 +159,9 @@ func _upgrade_section(lvl: int) -> Control:
 	if lvl == 0:
 		return _unlock_section(card, v, build_job)
 	var target: int = lvl + 1
-	v.add_child(UI.label(U.t("Mejorar a Nv %d") % target, 18, UI.TEXT, "bold"))
+	card.theme_type_variation = "CardGold"
+	v.add_child(UI.label(U.t("Mejorar a Nv %d") % target, 18, UI.GOLD, "bold"))
+	v.add_child(_level_compare(lvl, target))
 	var cost: Dictionary = Catalog.room_cost(room_id, target)
 	v.add_child(UI.cost_row(cost))
 	var h := UI.hbox(14)
@@ -129,8 +174,14 @@ func _upgrade_section(lvl: int) -> Control:
 	elif not build_job.is_empty():
 		blocked = U.t("Cola de construcción ocupada: %s") % str(build_job.get("label", ""))
 	if not blocked.is_empty():
-		v.add_child(UI.label(blocked, 15, UI.GOLD, "semibold"))
-	var b := UI.button(U.t("Mejorar"), "PrimaryButton", "ui_build", Vector2(220, 54))
+		var bh := UI.hbox(6)
+		bh.add_child(UI.icon("ui_warning", 18, UI.RED))
+		bh.add_child(UI.label(blocked, 15, UI.RED, "semibold"))
+		v.add_child(bh)
+	elif not GameClient.can_afford(cost):
+		v.add_child(UI.label(U.t("Faltan recursos (en rojo)"), 14, UI.RED, "semibold"))
+	# Mejorar gasta recursos: botón dorado (significado fijo del sistema).
+	var b := UI.button(U.t("Mejorar"), "GoldButton", "ui_build", Vector2(220, 54))
 	b.disabled = not blocked.is_empty() or not GameClient.can_afford(cost)
 	b.pressed.connect(func() -> void:
 		send("upgrade_room", {"room": room_id}, func(_p: Dictionary) -> void: UI.Sfx.play("upgrade"); game.toast(U.t("Mejora iniciada"), "success")))
@@ -342,7 +393,7 @@ func _workshop() -> Control:
 		row.add_child(lab)
 		for el: String in Catalog.element_ids:
 			var sel: bool = (_ex_from if side[0] == "from" else _ex_to) == el
-			var b := UI.button("", "PrimaryButton" if sel else "TabButton", UI.res_icon_name(el), Vector2(52, 44))
+			var b := UI.button("", "TabActive" if sel else "TabButton", UI.res_icon_name(el), Vector2(52, 44))
 			b.tooltip_text = Catalog.res_name(el)
 			var key: String = side[0]
 			b.pressed.connect(func() -> void:
@@ -355,7 +406,7 @@ func _workshop() -> Control:
 		v.add_child(row)
 	var ah := UI.hbox(8)
 	for amt: int in [100, 500, 1000, 5000]:
-		var ab := UI.button("+%s" % U.fmt_num(amt), "PrimaryButton" if _ex_amt == amt else "TabButton", "", Vector2(90, 42))
+		var ab := UI.button("+%s" % U.fmt_num(amt), "TabActive" if _ex_amt == amt else "TabButton", "", Vector2(90, 42))
 		var a2: int = amt
 		ab.pressed.connect(func() -> void:
 			_ex_amt = a2
@@ -406,7 +457,7 @@ func _hangar() -> Control:
 			var req: String = str(Catalog.troop_tier(key).get("requires_tech", ""))
 			var locked: bool = not req.is_empty() and GameClient.tech_level(req) <= 0
 			var b := Button.new()
-			b.theme_type_variation = "PrimaryButton" if key == _sel_troop else "TabButton"
+			b.theme_type_variation = "TabActive" if key == _sel_troop else "TabButton"
 			b.focus_mode = Control.FOCUS_NONE
 			b.custom_minimum_size = Vector2(118, 96)
 			b.disabled = locked

@@ -40,7 +40,7 @@ func build() -> void:
 	var tabs := UI.hbox(8)
 	body.add_child(tabs)
 	for t: Array in [["gear", U.t("Equipo del Comandante"), "ui_star"], ["forge", U.t("Forja"), "ui_build"], ["materials", U.t("Materiales (%d)") % (gv().get("materials", {}) as Dictionary).size(), "ui_cargo"]]:
-		var b := UI.button(t[1], "PrimaryButton" if t[0] == tab else "TabButton", t[2], Vector2(0, 48))
+		var b := UI.button(t[1], "TabActive" if t[0] == tab else "TabButton", t[2], Vector2(0, 48))
 		var key: String = t[0]
 		b.pressed.connect(func() -> void:
 			args["tab"] = key
@@ -155,7 +155,7 @@ func _forge() -> void:
 	body.add_child(filt)
 	for s: Dictionary in Catalog.armory.get("slots", []):
 		var sid: String = str(s["id"])
-		var b := UI.button(U.t(str(s["name"])), "PrimaryButton" if sid == slot_filter else "TabButton", "", Vector2(0, 40))
+		var b := UI.button(U.t(str(s["name"])), "TabActive" if sid == slot_filter else "TabButton", "", Vector2(0, 40))
 		b.pressed.connect(func() -> void:
 			slot_filter = sid
 			rebuild())

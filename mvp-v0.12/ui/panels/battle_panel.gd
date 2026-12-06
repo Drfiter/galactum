@@ -70,26 +70,31 @@ func _build_overlay(svc: Control) -> void:
 	ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UI.full_rect(ov)
 	svc.add_child(ov)
+	# Marcador de combate: una placa translúcida legible sobre la escena 3D,
+	# atacante en cian (propio) y defensor en rojo (hostil).
+	var plate := UI.panel("HudCard")
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.position = Vector2(12, 8)
+	plate.size = Vector2(1090, 0)
+	ov.add_child(plate)
 	var top := UI.hbox(20)
-	top.position = Vector2(16, 12)
-	top.size = Vector2(1080, 40)
-	ov.add_child(top)
+	plate.add_child(top)
 	var is_hunt: bool = str(report.get("type", "")) == "hunt"
 	var a: Dictionary = report.get("attacker", {})
 	var d: Dictionary = report.get("defender", {})
-	_att_label = UI.outline(UI.label("", 18, Color("8fe9ff"), "game"), 6)
+	_att_label = UI.outline(UI.label("", 18, UI.CYAN, "game"), 6)
 	_att_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_att_label)
 	_round_label = UI.outline(UI.label("", 22, UI.GOLD, "game"), 7)
 	top.add_child(_round_label)
-	_def_label = UI.outline(UI.label("", 18, Color("ffb3a0"), "game"), 6)
+	_def_label = UI.outline(UI.label("", 18, UI.RED.lerp(UI.TEXT, 0.25), "game"), 6)
 	_def_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_def_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	top.add_child(_def_label)
 	if is_hunt:
 		var x: Dictionary = report.get("xeno", {})
 		_hp_bar = UI.progress(float(x.get("max_hp", 1)), float(x.get("max_hp", 1)), UI.RED, 14)
-		_hp_bar.position = Vector2(700, 56)
+		_hp_bar.position = Vector2(712, 64)
 		_hp_bar.size = Vector2(380, 14)
 		ov.add_child(_hp_bar)
 	_att_label.set_meta("name", str(a.get("name", "")))
@@ -361,7 +366,11 @@ func _play() -> void:
 		return
 	var mine_won: bool = won
 	var col: Color = UI.GREEN if mine_won else UI.RED
-	_banner.add_theme_stylebox_override("panel", UI.sb(Color(col, 0.22), col, 14, 3, 12))
+	var bs := UI.sb(Color(UI.BG, 0.86), col, 14, 2, 12)
+	bs.border_width_top = 4
+	bs.shadow_color = Color(col, 0.35)
+	bs.shadow_size = 18
+	_banner.add_theme_stylebox_override("panel", bs)
 	var txt: String = U.t("VICTORIA") if mine_won else U.t("DERROTA")
 	if is_hunt:
 		txt = U.t("XENOFORMA ABATIDA") if won else U.t("CAZA PARCIAL")
@@ -369,9 +378,8 @@ func _play() -> void:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.add_child(l)
 	_banner.visible = true
-	_banner.scale = Vector2(0.6, 0.6)
 	_banner.pivot_offset = Vector2(240, 50)
-	create_tween().tween_property(_banner, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	UI.Motion.pop_in(_banner, 0.6, UI.Motion.SLOW)
 
 
 func _destroy_to(side: Array, want_alive: int, col: Color) -> void:

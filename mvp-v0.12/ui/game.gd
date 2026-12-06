@@ -411,12 +411,10 @@ func open_panel(name: String, args: Dictionary = {}) -> Control:
 			if w.get("dismissable") != false:
 				_close_modal(dim))
 	_stack.append(dim)
-	w.scale = Vector2(0.94, 0.94)
-	w.pivot_offset = w.custom_minimum_size / 2.0
-	w.modulate.a = 0.0
-	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(w, "scale", Vector2.ONE, 0.18)
-	tw.tween_property(w, "modulate:a", 1.0, 0.12)
+	# El oscurecido entra en fundido y la ventana crece desde 0.95 (sin rebote,
+	# para que se lea rápido). Con "Animaciones reducidas" aparece al instante.
+	UI.Motion.fade_in(dim, UI.Motion.FAST)
+	UI.Motion.pop_in(w, 0.95, UI.Motion.MED)
 	return w
 
 
@@ -448,8 +446,13 @@ func toast(text: String, kind: String = "info") -> void:
 	var col: Color = colors.get(kind, UI.CYAN)
 	if kind == "error":
 		UI.Sfx.play("error")
+	# Aviso: franja de color a la izquierda (significado) y borde tenue.
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UI.sb(Color(0.03, 0.05, 0.12, 0.95), col, 12, 2, 8))
+	var st := UI.sb(Color(UI.BG, 0.94), Color(col, 0.45), UI.CUT, 1, 9)
+	st.border_width_left = 4
+	st.shadow_color = Color(0, 0, 0, 0.45)
+	st.shadow_size = 10
+	p.add_theme_stylebox_override("panel", st)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var h := UI.hbox(10)
 	p.add_child(h)
@@ -460,11 +463,10 @@ func toast(text: String, kind: String = "info") -> void:
 	while toast_box.get_child_count() > 3:
 		toast_box.get_child(0).queue_free()
 		toast_box.remove_child(toast_box.get_child(0))
-	p.modulate.a = 0.0
+	UI.Motion.pop_in(p, 0.92, UI.Motion.MED)
 	var tw := create_tween()
-	tw.tween_property(p, "modulate:a", 1.0, 0.15)
-	tw.tween_interval(3.0 if kind != "danger" else 4.5)
-	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_interval((3.0 if kind != "danger" else 4.5) + UI.Motion.MED)
+	tw.tween_property(p, "modulate:a", 0.0, 0.35 if UI.Motion.enabled() else 0.0)
 	tw.tween_callback(p.queue_free)
 
 

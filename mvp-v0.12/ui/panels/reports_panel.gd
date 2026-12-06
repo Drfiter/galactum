@@ -58,7 +58,7 @@ func _item(r: Dictionary) -> Control:
 	var col: Color = UI.GREEN if outcome == "victory" else (UI.RED if outcome == "defeat" else (UI.GOLD if outcome == "partial" else UI.CYAN))
 	var b := Button.new()
 	UI.click(b)
-	b.theme_type_variation = "PrimaryButton" if str(r["id"]) == _selected else "TabButton"
+	b.theme_type_variation = "TabActive" if str(r["id"]) == _selected else "TabButton"
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(360, 66)
 	var h := UI.hbox(10)
