@@ -20,7 +20,6 @@ var _user: LineEdit
 var _pass: LineEdit
 var _status: Label
 var _t: float = 0.0
-var _logo: Control
 
 
 func _ready() -> void:
@@ -40,16 +39,24 @@ func _ready() -> void:
 	deco.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	deco.draw.connect(func() -> void: _draw_deco(deco))
 	add_child(deco)
-	set_meta("deco", deco)
+	deco.resized.connect(deco.queue_redraw)
 
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS_PATH)
 	_avatar = str(cfg.get_value("player", "avatar", "p01"))
 
-	var root := UI.hbox(40, BoxContainer.ALIGNMENT_CENTER)
-	UI.full_rect(root)
-	root.add_theme_constant_override("separation", 48)
-	add_child(root)
+	var scroll := ScrollContainer.new()
+	UI.full_rect(scroll)
+	scroll.offset_left = 24
+	scroll.offset_right = -24
+	scroll.offset_top = 72
+	scroll.offset_bottom = -42
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+	var root := UI.hbox(36, BoxContainer.ALIGNMENT_CENTER)
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(root)
 
 	# Selector de idioma (inglés por defecto)
 	var lang := UI.hbox(6)
@@ -70,40 +77,24 @@ func _ready() -> void:
 			get_tree().reload_current_scene())
 		lang.add_child(lb)
 
-	var left := UI.vbox(10, BoxContainer.ALIGNMENT_CENTER)
-	left.custom_minimum_size.x = 520
+	var left := UI.vbox(8, BoxContainer.ALIGNMENT_CENTER)
+	left.custom_minimum_size.x = 460
 	root.add_child(left)
-	_logo = UI.vbox(0)
-	left.add_child(_logo)
-	var logo_row := UI.hbox(14)
-	logo_row.add_child(UI.image(UI.icon_tex("logo_mark"), Vector2(96, 96)))
-	var t := UI.title("GALACTUM", 76, Color("e9f7ff"))
-	t.add_theme_constant_override("shadow_offset_x", 0)
-	t.add_theme_constant_override("shadow_offset_y", 0)
-	t.add_theme_constant_override("shadow_outline_size", 18)
-	t.add_theme_color_override("font_shadow_color", Color(0.25, 0.8, 1.0, 0.45))
-	logo_row.add_child(t)
-	_logo.add_child(logo_row)
-	var sub := UI.outline(UI.label(U.t("ESTRATEGIA ESPACIAL MASIVA"), 26, Color("ffd36a"), "game"), 8)
-	_logo.add_child(sub)
-	left.add_child(UI.wrap(UI.label(U.t("Mejora tu Astronave, mina asteroides, caza xenoformas y saquea a comandantes rivales en una galaxia de Sistemas Solares persistentes de 600×600 casillas."), 18, UI.TEXT_DIM), 500))
-	var feats := UI.flow(10, 8)
-	for f: Array in [["ui_ship", U.t("Astronave-base")], ["ui_mine", U.t("Minería N1-N5")], ["ui_hunt", U.t("24 Xenoformas")], ["ui_attack", U.t("Combate determinista")], ["ui_alliance", U.t("Alianzas")], ["ui_galaxy", U.t("Galaxia multisistema")]]:
-		var chip := UI.panel("Chip")
-		var h := UI.hbox(6)
-		chip.add_child(h)
-		h.add_child(UI.icon(f[0], 20, UI.CYAN))
-		h.add_child(UI.label(f[1], 15, UI.TEXT, "semibold"))
-		feats.add_child(chip)
-	left.add_child(feats)
+	left.add_child(UI.image(UI.icon_tex("logo_mark"), Vector2(70, 70)))
+	var title := UI.label("GALACTUM", 58, UI.TEXT, "title")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	left.add_child(title)
+	var sub := UI.label(U.t("ESTRATEGIA ESPACIAL MASIVA"), 18, UI.CYAN, "semibold")
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	left.add_child(sub)
 
 	var card := UI.panel("")
-	card.custom_minimum_size = Vector2(500, 0)
+	card.custom_minimum_size = Vector2(480, 0)
 	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	root.add_child(card)
 	var v := UI.vbox(12)
 	card.add_child(v)
-	v.add_child(UI.outline(UI.label(U.t("IDENTIDAD DEL COMANDANTE"), 20, Color("ffd36a"), "game"), 6))
+	v.add_child(UI.label(U.t("IDENTIDAD DEL COMANDANTE"), 19, UI.CYAN, "semibold"))
 	_name = LineEdit.new()
 	_name.placeholder_text = U.t("Nombre del comandante")
 	_name.max_length = 18
@@ -111,14 +102,18 @@ func _ready() -> void:
 	_name.custom_minimum_size.y = 54
 	v.add_child(_name)
 	v.add_child(UI.label(U.t("Retrato"), 14, UI.TEXT_DIM))
-	var av_row := UI.flow(8, 8)
+	var av_row := GridContainer.new()
+	av_row.columns = 5
+	av_row.add_theme_constant_override("h_separation", 8)
+	av_row.add_theme_constant_override("v_separation", 8)
 	for a: String in AVATARS:
 		var b := Button.new()
 		UI.click(b)
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(76, 76)
-		b.flat = true
-		var img := UI.image(UI.portrait_tex(a), Vector2(72, 72))
+		b.custom_minimum_size = Vector2(0, 57)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_contents = true
+		var img := UI.image(UI.portrait_tex(a), Vector2.ZERO)
 		UI.full_rect(img)
 		b.add_child(img)
 		b.pressed.connect(func() -> void: _select_avatar(a))
@@ -126,11 +121,11 @@ func _ready() -> void:
 		_avatar_btns[a] = b
 	v.add_child(av_row)
 	_select_avatar(_avatar)
-	var play := UI.button(U.t("JUGAR"), "GreenButton", "ui_ship", Vector2(0, 68))
-	play.add_theme_font_size_override("font_size", 32)
+	var play := UI.button(U.t("JUGAR"), "PrimaryButton", "ui_ship", Vector2(0, 58))
+	play.add_theme_font_size_override("font_size", 24)
 	play.pressed.connect(func() -> void: _play(false))
 	v.add_child(play)
-	var acc_btn := UI.button(U.t("JUGAR CON CUENTA"), "GoldButton", "ui_shield", Vector2(0, 56))
+	var acc_btn := UI.button(U.t("JUGAR CON CUENTA"), "GhostButton", "ui_shield", Vector2(0, 56))
 	acc_btn.name = "PlayWithAccount"
 	acc_btn.add_theme_font_size_override("font_size", 22)
 	acc_btn.pressed.connect(_open_account_demo)
@@ -195,7 +190,8 @@ func _ready() -> void:
 	v.add_child(_status)
 	var foot := UI.label(U.t("v0.12 MVP  ·  Proyecto de Título (APT) · Duoc UC 2026"), 13, UI.TEXT_MUTED)
 	foot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	foot.position = Vector2(20, -34)
+	foot.offset_left = 24
+	foot.offset_top = -30
 	add_child(foot)
 
 
@@ -203,8 +199,14 @@ func _select_avatar(a: String) -> void:
 	_avatar = a
 	for k: String in _avatar_btns:
 		var b: Button = _avatar_btns[k]
-		b.modulate = Color(1, 1, 1, 1) if k == a else Color(0.55, 0.6, 0.75, 0.75)
-		b.scale = Vector2(1.06, 1.06) if k == a else Vector2.ONE
+		var selected: bool = k == a
+		var portrait := b.get_child(0) as TextureRect
+		portrait.modulate = Color.WHITE if selected else Color("849aa6")
+		portrait.offset_left = 4
+		portrait.offset_right = -4
+		portrait.offset_top = 4
+		portrait.offset_bottom = -4
+		b.add_theme_stylebox_override("normal", UI.sb(UI.BG, UI.CYAN if selected else UI.BORDER, 3, 1, 0))
 
 
 func _process(delta: float) -> void:
@@ -212,24 +214,24 @@ func _process(delta: float) -> void:
 	_bg_mat.set_shader_parameter("cam_pos", Vector2(9600 + _t * 40.0, 9600 + sin(_t * 0.1) * 300.0))
 	_bg_mat.set_shader_parameter("zoom", 0.6)
 	_bg_mat.set_shader_parameter("screen_size", get_viewport_rect().size)
-	(get_meta("deco") as Control).queue_redraw()
 
 
 func _draw_deco(c: Control) -> void:
 	var s: Vector2 = c.size
-	var center := Vector2(s.x * 0.28, s.y * 1.25)
-	for i: int in range(4):
-		var r: float = s.y * (0.75 + i * 0.16)
-		var a0: float = -PI * 0.92 + sin(_t * 0.2 + i) * 0.05
-		c.draw_arc(center, r, a0, a0 + PI * 0.55, 96, Color(0.3, 0.6, 1.0, 0.12 - i * 0.02), 2.0, true)
-	var planet := Vector2(s.x * 0.86, s.y * 0.18)
-	for i: int in range(14):
-		var k: float = 1.0 - i / 14.0
-		c.draw_circle(planet + Vector2(-0.25, -0.25) * 90.0 * (1.0 - k), 90.0 * k, Color("2b2f6b").lerp(Color("9b7bd9"), (1.0 - k) * 0.8))
-	c.draw_arc(planet, 150.0, -0.4, PI - 0.4, 64, Color(0.7, 0.6, 1.0, 0.35), 4.0, true)
-	var ship_pos := Vector2(s.x * 0.08 + fmod(_t * 30.0, s.x * 1.2), s.y * 0.82 - fmod(_t * 30.0, s.x * 1.2) * 0.25)
-	c.draw_circle(ship_pos, 3.0, Color(0.6, 0.9, 1.0, 0.9))
-	c.draw_line(ship_pos, ship_pos - Vector2(60, -15), Color(0.4, 0.8, 1.0, 0.25), 2.0)
+	c.draw_rect(Rect2(Vector2.ZERO, s), Color(UI.BG, 0.50))
+	var center := Vector2(s.x * 0.30, s.y * 0.50)
+	var radius: float = minf(s.x * 0.21, s.y * 0.39)
+	for ratio: float in [0.78, 1.0, 1.24]:
+		c.draw_arc(center, radius * ratio, 0, TAU, 128, Color(UI.CYAN, 0.13), 1.0, true)
+	for i: int in range(72):
+		var dir := Vector2.from_angle(float(i) / 72.0 * TAU)
+		var mark: float = 12.0 if i % 6 == 0 else 4.0
+		c.draw_line(center + dir * radius, center + dir * (radius + mark), Color(UI.CYAN, 0.30), 1.0, true)
+	c.draw_arc(center, radius * 1.24, -2.7, -1.65, 42, Color(UI.CYAN, 0.48), 2.0, true)
+	c.draw_arc(center, radius * 1.24, 0.42, 1.30, 42, Color(UI.CYAN, 0.36), 2.0, true)
+	for y: float in [58.0, s.y - 39.0]:
+		c.draw_line(Vector2(24, y), Vector2(s.x - 24, y), Color(UI.BORDER, 0.75))
+		c.draw_line(Vector2(24, y), Vector2(116, y), Color(UI.CYAN, 0.64), 2.0)
 
 
 func _save_settings() -> void:

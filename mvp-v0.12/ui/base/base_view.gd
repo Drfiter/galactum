@@ -35,7 +35,7 @@ func setup(game_node: Node) -> void:
 	UI.full_rect(v)
 	_content.add_child(v)
 	var head := UI.hbox(12)
-	_title_label = UI.title(U.t("ASTRONAVE"), 24, Color("ffe08a"))
+	_title_label = UI.title(U.t("ASTRONAVE"), 24, UI.CYAN)
 	UI.outline(_title_label, 8)
 	head.add_child(_title_label)
 	head.add_child(UI.spacer())

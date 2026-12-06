@@ -37,6 +37,7 @@ var access_token: String = ""
 var hold_hello: bool = false
 var _host_key: String = ""
 const SESSION_PATH: String = "user://session.cfg"
+const TEST_SAVE_PATH: String = "user://galactum_test_save.json"
 
 var player_id: String = ""
 var map_size: int = 600
@@ -77,13 +78,25 @@ func start_local(name: String, avatar_id: String, fresh: bool = false) -> void:
 	local_server = GameServerScript.new()
 	local_server.name = "LocalGameServer"
 	add_child(local_server)
+	# Las pruebas (res://tests/...) reinician el mundo y adelantan el reloj: con su
+	# propio archivo nunca borran ni congelan la partida guardada del jugador.
+	if _is_test_run():
+		local_server.save_path = TEST_SAVE_PATH
 	if fresh:
 		local_server.reset_save()
-	local_server.start({"persist": true, "fresh": fresh})
+	local_server.start({"persist": true, "fresh": fresh, "save_path": local_server.save_path})
 	var l := LocalLink.new()
 	_wire(l)
 	link = l
 	l.open(local_server)
+
+
+## true si el proceso se lanzó para correr una escena de res://tests/.
+static func _is_test_run() -> bool:
+	for a: String in OS.get_cmdline_args():
+		if a.begins_with("res://tests/"):
+			return true
+	return false
 
 
 ## «Jugar con cuenta»: servidor embebido que exige cuenta (JWT), con su propio

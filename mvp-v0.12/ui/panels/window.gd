@@ -35,7 +35,7 @@ func open(game_node: Node, p_args: Dictionary = {}) -> void:
 	var close := UI.icon_button("ui_close", 48, "GhostButton")
 	close.pressed.connect(close_window)
 	header.add_child(close)
-	root.add_child(UI.separator())
+	root.add_child(UI.separator(UI.CYAN_DIM))
 	body = UI.vbox(10)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(body)

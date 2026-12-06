@@ -68,15 +68,15 @@ static func label(text: String, size: int, col: Color, outline: int = 12) -> Lab
 func build() -> void:
 	# Acero gris con apenas un matiz de la categoría: la sala se reconoce por su
 	# franja de color y su pantalla, no por paredes pintadas de colores.
-	var steel: Color = Color("5a6068").lerp(color, 0.1)
+	var steel: Color = Color("465660").lerp(color, 0.18)
 	# Pared del fondo, suelo, techo y tabiques.
 	P.add(self, P.quad(Vector2(w, h)), P.panel(steel, Vector2(5, 3), 0.0, color.lightened(0.3), 0.08, "wall"), Vector3(w / 2.0, h / 2.0, -d))
-	P.add(self, P.quad(Vector2(w, d)), P.panel(Color("7a7e85"), Vector2(6, 3), 0.0, Color.BLACK, 0.0, "floor"), Vector3(w / 2.0, 0.0, -d / 2.0), Vector3(-90, 0, 0))
-	P.add(self, P.quad(Vector2(w, d)), P.panel(Color("4a4f56"), Vector2(6, 3), 0.0, Color.BLACK, 0.0, "grate"), Vector3(w / 2.0, h, -d / 2.0), Vector3(90, 0, 0))
-	P.add(self, P.box(Vector3(0.12, h - 1.3, d)), P.panel(Color("666c74"), Vector2(2, 2), 0.0, Color.BLACK, 0.0, "hull"), Vector3(w - 0.06, h - (h - 1.3) / 2.0, -d / 2.0))
+	P.add(self, P.quad(Vector2(w, d)), P.panel(Color("566773"), Vector2(6, 3), 0.0, Color.BLACK, 0.0, "floor"), Vector3(w / 2.0, 0.0, -d / 2.0), Vector3(-90, 0, 0))
+	P.add(self, P.quad(Vector2(w, d)), P.panel(Color("3e4c54"), Vector2(6, 3), 0.0, Color.BLACK, 0.0, "grate"), Vector3(w / 2.0, h, -d / 2.0), Vector3(90, 0, 0))
+	P.add(self, P.box(Vector3(0.12, h - 1.3, d)), P.panel(Color("4b5b62"), Vector2(2, 2), 0.0, Color.BLACK, 0.0, "hull"), Vector3(w - 0.06, h - (h - 1.3) / 2.0, -d / 2.0))
 	# Franja de color de la categoría y lámpara de techo.
 	P.add(self, P.box(Vector3(w, 0.05, 0.05)), P.glow(color.lightened(0.3), 1.1), Vector3(w / 2.0, 0.03, -d + 0.05))
-	P.add(self, P.box(Vector3(w * 0.5, 0.06, 0.25)), P.glow(Color("fff3e0"), 1.6), Vector3(w / 2.0, h - 0.04, -d * 0.45))
+	P.add(self, P.box(Vector3(w * 0.5, 0.06, 0.25)), P.glow(Color("9cdad9"), 1.15), Vector3(w / 2.0, h - 0.04, -d * 0.45))
 	# Pantalla con el emblema de la sala.
 	P.add(self, P.box(Vector3(1.5, 1.0, 0.08)), P.mat(Color("0a0f22"), 0.6, 0.3), Vector3(w * 0.5, h * 0.62, -d + 0.05))
 	P.add(self, P.quad(Vector2(1.36, 0.86)), P.screen(UI.room_tex(room_id), Color(1, 1, 1)), Vector3(w * 0.5, h * 0.62, -d + 0.1))
@@ -101,8 +101,8 @@ func build() -> void:
 	name_label.offset = Vector2(0, 0)
 	add_child(name_label)
 	_fit_name()
-	_level_back = P.add(self, P.box(Vector3(1.3, 0.5, 0.04)), P.mat(Color("3a2a08"), 0.3, 0.5), Vector3(w - 0.8, h - 0.38, 0.03))
-	_level_label = label("", 56, UI.GOLD, 10)
+	_level_back = P.add(self, P.box(Vector3(1.3, 0.5, 0.04)), P.mat(Color("122932"), 0.3, 0.5), Vector3(w - 0.8, h - 0.38, 0.03))
+	_level_label = label("", 56, UI.CYAN, 8)
 	_level_label.position = Vector3(w - 0.8, h - 0.38, 0.07)
 	add_child(_level_label)
 	_build_shutter()
@@ -126,7 +126,7 @@ func _build_shutter() -> void:
 	_shutter = Node3D.new()
 	_shutter.position = Vector3(w / 2.0, h, 0.02)
 	add_child(_shutter)
-	var slats := P.add(_shutter, P.box(Vector3(w - 0.04, h, 0.1)), P.panel(Color("3a4268"), Vector2(1, 1), 14.0), Vector3(0, -h / 2.0, 0))
+	var slats := P.add(_shutter, P.box(Vector3(w - 0.04, h, 0.1)), P.panel(Color("26343f"), Vector2(1, 1), 14.0), Vector3(0, -h / 2.0, 0))
 	slats.name = "Slats"
 	var hz := P.add(_shutter, P.box(Vector3(w - 0.04, 0.16, 0.14)), P.panel(Color("ffc24a").darkened(0.15), Vector2(12, 1)), Vector3(0, -h + 0.08, 0.01))
 	hz.name = "Hazard"

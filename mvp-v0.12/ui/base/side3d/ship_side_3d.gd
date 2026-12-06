@@ -138,9 +138,9 @@ func _build_hull() -> void:
 	var left: float = -ELEV_W - 0.3
 	var right: float = gw + 0.3
 	_frame = Rect2(Vector2(left, bottom), Vector2(right - left, gh))
-	var frame_mat: Material = P.panel(Color("5e646c"), Vector2(_cols * 3, 10), 0.0, Color.BLACK, 0.0, "hull")
+	var frame_mat: Material = P.panel(Color("536a75"), Vector2(_cols * 3, 10), 0.0, Color.BLACK, 0.0, "hull")
 	# Mamparo trasero (detrás de las salas).
-	P.add(self, P.box(Vector3(right - left + 0.6, gh + 0.6, 0.3)), P.panel(Color("3e434a"), Vector2(_cols * 2, 6), 0.0, Color.BLACK, 0.0, "wall"), Vector3((left + right) / 2.0, (top + bottom) / 2.0, -RD - 0.2))
+	P.add(self, P.box(Vector3(right - left + 0.6, gh + 0.6, 0.3)), P.panel(Color("3c4b55"), Vector2(_cols * 2, 6), 0.0, Color.BLACK, 0.0, "wall"), Vector3((left + right) / 2.0, (top + bottom) / 2.0, -RD - 0.2))
 	# Estructura del corte: techo, quilla y laterales.
 	for y: float in [top + 0.25, bottom - 0.25]:
 		P.add(self, P.box(Vector3(right - left + 0.8, 0.5, RD + 0.6)), frame_mat, Vector3((left + right) / 2.0, y, -RD / 2.0))
@@ -149,7 +149,7 @@ func _build_hull() -> void:
 	# Losas entre cubiertas.
 	for row: int in range(ROWS - 1):
 		var y2: float = -row * (RH + SLAB) - SLAB / 2.0
-		P.add(self, P.box(Vector3(right - left, SLAB, RD + 0.2)), P.panel(Color("5a6068"), Vector2(_cols * 3, 1), 0.0, Color.BLACK, 0.0, "hull"), Vector3((left + right) / 2.0, y2, -RD / 2.0))
+		P.add(self, P.box(Vector3(right - left, SLAB, RD + 0.2)), P.panel(Color("42555e"), Vector2(_cols * 3, 1), 0.0, Color.BLACK, 0.0, "hull"), Vector3((left + right) / 2.0, y2, -RD / 2.0))
 	# Ascensor: hueco de rejilla, rieles de acero y rótulos de cubierta.
 	P.add(self, P.quad(Vector2(ELEV_W, gh)), P.panel(Color("4a4f56"), Vector2(2, 12), 0.0, Color.BLACK, 0.0, "grate"), Vector3(-ELEV_W / 2.0, (top + bottom) / 2.0, -RD + 0.02))
 	for x2: float in [-ELEV_W + 0.15, -0.15]:
@@ -294,7 +294,7 @@ func _build_environment() -> void:
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-18, 155, 0)
 	rim.light_energy = 0.7
-	rim.light_color = Color("8fb4ff")
+	rim.light_color = Color("84ced7")
 	rim.shadow_enabled = false
 	add_child(rim)
 

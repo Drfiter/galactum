@@ -57,7 +57,7 @@ func _ready() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("03050f")
+	e.background_color = UI.BG
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.6, 0.65, 0.9)
 	e.glow_enabled = true
@@ -84,12 +84,12 @@ func _ready() -> void:
 	add_child(_routes_root)
 	add_child(_entities_root)
 	add_child(_fx_root)
-	_sel_ring = _ring_mesh(Color("ffe07a"), 8.0, 1.6)
-	_dest_ring = _ring_mesh(Color("3fd0ff"), 6.0, 1.2)
+	_sel_ring = _ring_mesh(UI.CYAN, 8.0, 1.6)
+	_dest_ring = _ring_mesh(UI.CYAN, 6.0, 1.2)
 	_sel_ring.visible = false
 	_dest_ring.visible = false
 	# Objetivo de Alianza: retícula roja sobre la nave marcada.
-	_target_ring = _ring_mesh(Color("ff3355"), 4.0, 9.0)
+	_target_ring = _ring_mesh(UI.RED, 4.0, 9.0)
 	(_target_ring.material_override as ShaderMaterial).set_shader_parameter("intensity", 1.4)
 	_target_ring.visible = false
 	_target_label = Entity3D.label3d(U.t("OBJETIVO DE ALIANZA"), 30, Color("ff6680"), 10)
