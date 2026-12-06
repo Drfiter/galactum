@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b37sfm86wrrwq"
-path="res://.godot/imported/aurora_nave2_basecolor.jpg-84fc12d6b6f2b2b06de084e4283522f6.ctex"
+path.s3tc="res://.godot/imported/aurora_nave2_basecolor.jpg-84fc12d6b6f2b2b06de084e4283522f6.s3tc.ctex"
+path.etc2="res://.godot/imported/aurora_nave2_basecolor.jpg-84fc12d6b6f2b2b06de084e4283522f6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a0804c714afa3d68827c3c33b7cca0db"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/naves/aurora_nave2_basecolor.jpg"
-dest_files=["res://.godot/imported/aurora_nave2_basecolor.jpg-84fc12d6b6f2b2b06de084e4283522f6.ctex"]
+dest_files=["res://.godot/imported/aurora_nave2_basecolor.jpg-84fc12d6b6f2b2b06de084e4283522f6.s3tc.ctex", "res://.godot/imported/aurora_nave2_basecolor.jpg-84fc12d6b6f2b2b06de084e4283522f6.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

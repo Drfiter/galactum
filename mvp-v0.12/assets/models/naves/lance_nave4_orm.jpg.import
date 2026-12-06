@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dgrrsbxl2agtm"
-path="res://.godot/imported/lance_nave4_orm.jpg-258832e098f8c35c9268db2816fb2907.ctex"
+path.s3tc="res://.godot/imported/lance_nave4_orm.jpg-258832e098f8c35c9268db2816fb2907.s3tc.ctex"
+path.etc2="res://.godot/imported/lance_nave4_orm.jpg-258832e098f8c35c9268db2816fb2907.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ad1b35711ea7e96978b0581648dc4ac6"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/naves/lance_nave4_orm.jpg"
-dest_files=["res://.godot/imported/lance_nave4_orm.jpg-258832e098f8c35c9268db2816fb2907.ctex"]
+dest_files=["res://.godot/imported/lance_nave4_orm.jpg-258832e098f8c35c9268db2816fb2907.s3tc.ctex", "res://.godot/imported/lance_nave4_orm.jpg-258832e098f8c35c9268db2816fb2907.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1
