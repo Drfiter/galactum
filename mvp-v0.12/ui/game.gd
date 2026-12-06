@@ -5,6 +5,8 @@ const UI = preload("res://ui/ui.gd")
 const U = preload("res://shared/util.gd")
 const MapView = preload("res://ui/world3d/map_view_3d.gd")
 const ShipDeck = preload("res://ui/base/ship_deck_3d.gd")
+const ShipSide = preload("res://ui/base/side3d/ship_side_3d.gd")
+const SETTINGS_PATH: String = "user://settings.cfg"
 const Hud = preload("res://ui/hud/hud.gd")
 const BaseView = preload("res://ui/base/base_view.gd")
 
@@ -36,7 +38,10 @@ const PANELS: Dictionary = {
 }
 
 var map_view: Node3D
-var deck: Node3D
+var deck: Node            # vista de la nave en uso (lateral o 3D)
+var deck_3d: Node3D
+var deck_side: Node3D
+var side_view: bool = true  # vista lateral por defecto; se recuerda en settings.cfg
 var hud: Control
 var base_view: Control
 var modal_root: Control
@@ -59,10 +64,17 @@ func _ready() -> void:
 	add_child(map_view)
 	map_view.entity_tapped.connect(_on_entity_tapped)
 	map_view.empty_tapped.connect(_on_empty_tapped)
-	deck = ShipDeck.new()
-	add_child(deck)
-	deck.room_tapped.connect(func(id: String) -> void: open_panel("room", {"room": id}))
-	deck.locked_tapped.connect(func(info: Dictionary) -> void: toast(U.t("%s: disponible en %s del roadmap. %s") % [info.get("name", ""), info.get("phase", U.t("Fase 2")), info.get("desc", "")], "info"))
+	deck_3d = ShipDeck.new()
+	add_child(deck_3d)
+	deck_side = ShipSide.new()
+	add_child(deck_side)
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) == OK:
+		side_view = bool(cfg.get_value("view", "ship_side", true))
+	deck = deck_side if side_view else deck_3d
+	for d: Node in [deck_3d, deck_side]:
+		d.room_tapped.connect(func(id: String) -> void: open_panel("room", {"room": id}))
+		d.locked_tapped.connect(func(info: Dictionary) -> void: toast(U.t("%s: disponible en %s del roadmap. %s") % [info.get("name", ""), info.get("phase", U.t("Fase 2")), info.get("desc", "")], "info"))
 
 	var base_layer := CanvasLayer.new()
 	base_layer.layer = 3
@@ -71,7 +83,8 @@ func _ready() -> void:
 	base_layer.add_child(base_view)
 	base_view.setup(self)
 	base_view.deck = deck
-	deck.bubble_tapped.connect(base_view.collect)
+	deck_3d.bubble_tapped.connect(base_view.collect)
+	deck_side.bubble_tapped.connect(base_view.collect)
 
 	var hud_layer := CanvasLayer.new()
 	hud_layer.layer = 5
@@ -291,7 +304,8 @@ func _process(_delta: float) -> void:
 
 func show_map() -> void:
 	base_view.visible = false
-	deck.activate(false)
+	deck_3d.activate(false)
+	deck_side.activate(false)
 	map_view.visible = true
 	map_view.process_mode = Node.PROCESS_MODE_INHERIT
 	map_view.camera.make_current()
@@ -303,6 +317,7 @@ func show_base() -> void:
 	base_view.visible = true
 	map_view.visible = false
 	map_view.process_mode = Node.PROCESS_MODE_DISABLED  # el mapa oculto no anima ni procesa
+	(deck_3d if side_view else deck_side).activate(false)
 	deck.activate(true)
 	map_view.input_enabled = false
 	map_view.clear_selection()
@@ -312,6 +327,23 @@ func show_base() -> void:
 
 
 ## La cubierta se encuadra cuando el HUD ya calculó su tamaño (2 cuadros).
+## Cambia entre la vista lateral y la cubierta 3D y lo recuerda.
+func set_side_view(on: bool) -> void:
+	if on == side_view:
+		return
+	side_view = on
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	cfg.set_value("view", "ship_side", on)
+	cfg.save(SETTINGS_PATH)
+	var was_base: bool = base_view.visible
+	deck.activate(false)
+	deck = deck_side if on else deck_3d
+	base_view.deck = deck
+	if was_base:
+		show_base()
+
+
 func _fit_deck_later() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
