@@ -199,7 +199,7 @@ func _build_scene() -> void:
 		_world.add_child(_target_node)
 	else:
 		if t in ["attack", "defense"]:
-			_target_node = Kit.ship_model(d_col)
+			_target_node = Kit.ship_model(d_col, str(d.get("ship", "")))
 			_target_node.position = Vector3(14, 0, 0)
 			_target_node.scale = Vector3.ONE * 2.6
 			_target_node.rotation_degrees = Vector3(0, 90, 0)

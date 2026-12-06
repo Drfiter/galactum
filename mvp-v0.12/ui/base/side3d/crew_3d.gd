@@ -1,7 +1,7 @@
 extends Node3D
-## Tripulante 3D de la vista lateral: astronauta de estilo chibi hecho con
-## primitivas (piernas, torso, brazos, mochila y casco de vidrio) con su
-## retrato como cara. Camina por las salas abiertas y usa el ascensor.
+## Tripulante 3D de la vista lateral: astronauta con traje EVA de proporciones
+## adultas hecho con primitivas (piernas, torso, brazos, mochila y casco con
+## visor) y su retrato detrás del visor. Camina por las salas y usa el ascensor.
 
 const P = preload("res://ui/base/side3d/props_3d.gd")
 const UI = preload("res://ui/ui.gd")
@@ -40,59 +40,69 @@ func setup(portrait: String, suit: Color, index: int, depth: float) -> void:
 
 
 func _build(portrait: String, suit: Color) -> void:
-	var dark: Color = suit.darkened(0.45)
-	var white := Color("dfe6f5")
+	# Traje EVA de proporciones adultas (≈1,8 m): tela blanca gastada, piezas
+	# rígidas grises y el color del tripulante solo en franjas y hombreras.
+	var fabric := Color("d9dbd8")
+	var hard := Color("8a8f96")
+	var boot := Color("3b3e44")
+	var accent: Color = P.real_color(suit, 0.75)
 	_body = Node3D.new()
-	_body.scale = Vector3.ONE * 1.25
+	_body.scale = Vector3.ONE * 1.05
 	add_child(_body)
 	# Piernas (pivote en la cadera para animar el paso).
 	for side: int in [-1, 1]:
 		var hip := Node3D.new()
-		hip.position = Vector3(0.11 * side, 0.52, 0)
+		hip.position = Vector3(0.1 * side, 0.86, 0)
 		_body.add_child(hip)
-		P.add(hip, P.capsule(0.09, 0.5), P.mat(dark, 0.2, 0.6), Vector3(0, -0.24, 0))
-		P.add(hip, P.box(Vector3(0.17, 0.09, 0.26)), P.mat(Color("1d2444"), 0.3, 0.5), Vector3(0, -0.48, 0.04))
+		P.add(hip, P.capsule(0.085, 0.5), P.mat(fabric, 0.0, 0.85), Vector3(0, -0.2, 0))
+		P.add(hip, P.sphere(0.085, 10), P.mat(hard, 0.5, 0.45), Vector3(0, -0.43, 0.03))
+		P.add(hip, P.capsule(0.075, 0.42), P.mat(fabric, 0.0, 0.85), Vector3(0, -0.62, 0))
+		P.add(hip, P.box(Vector3(0.15, 0.1, 0.27)), P.mat(boot, 0.3, 0.7), Vector3(0, -0.82, 0.04))
 		if side < 0:
 			_leg_l = hip
 		else:
 			_leg_r = hip
-	# Torso, cinturón y emblema.
-	P.add(_body, P.capsule(0.2, 0.62), P.mat(suit, 0.25, 0.5), Vector3(0, 0.78, 0))
-	P.add(_body, P.cyl(0.21, 0.21, 0.07), P.mat(Color("1d2444"), 0.4, 0.4), Vector3(0, 0.6, 0))
-	P.add(_body, P.box(Vector3(0.12, 0.08, 0.02)), P.glow(suit.lightened(0.5), 1.8), Vector3(0, 0.86, 0.2))
-	# Mochila con luz.
-	P.add(_body, P.box(Vector3(0.3, 0.36, 0.16)), P.mat(white, 0.3, 0.5), Vector3(0, 0.84, -0.22))
-	P.add(_body, P.box(Vector3(0.18, 0.04, 0.02)), P.glow(Color("3fd0ff"), 2.0), Vector3(0, 0.92, -0.31))
-	# Brazos (pivote en el hombro).
+	# Torso, cinturón con herramientas y peto rígido.
+	P.add(_body, P.capsule(0.17, 0.62), P.mat(fabric, 0.0, 0.85), Vector3(0, 1.17, 0))
+	P.add(_body, P.cyl(0.18, 0.18, 0.07), P.mat(hard, 0.6, 0.4), Vector3(0, 0.92, 0))
+	P.add(_body, P.box(Vector3(0.26, 0.2, 0.06)), P.mat(hard, 0.6, 0.4), Vector3(0, 1.22, 0.15))
+	P.add(_body, P.box(Vector3(0.05, 0.03, 0.02)), P.glow(Color("7cf0b0"), 1.4), Vector3(-0.06, 1.24, 0.185))
+	P.add(_body, P.box(Vector3(0.24, 0.04, 0.02)), P.mat(accent, 0.2, 0.6), Vector3(0, 1.36, 0.16))
+	# Mochila de soporte vital.
+	P.add(_body, P.box(Vector3(0.3, 0.42, 0.16)), P.mat(Color("b9bcbf"), 0.4, 0.5), Vector3(0, 1.2, -0.2))
+	P.add(_body, P.cyl(0.035, 0.035, 0.36), P.mat(hard, 0.7, 0.35), Vector3(0.11, 1.22, -0.29))
+	# Brazos (pivote en el hombro) con hombreras del color del tripulante.
 	for side2: int in [-1, 1]:
 		var sh := Node3D.new()
-		sh.position = Vector3(0.25 * side2, 0.98, 0)
+		sh.position = Vector3(0.22 * side2, 1.42, 0)
 		_body.add_child(sh)
-		P.add(sh, P.capsule(0.07, 0.42), P.mat(suit.lightened(0.1), 0.25, 0.5), Vector3(0, -0.18, 0))
-		P.add(sh, P.sphere(0.075, 8), P.mat(white, 0.2, 0.6), Vector3(0, -0.4, 0))
+		P.add(sh, P.sphere(0.09, 10), P.mat(accent, 0.2, 0.6), Vector3(0, 0, 0))
+		P.add(sh, P.capsule(0.06, 0.34), P.mat(fabric, 0.0, 0.85), Vector3(0, -0.17, 0))
+		P.add(sh, P.capsule(0.055, 0.3), P.mat(fabric, 0.0, 0.85), Vector3(0, -0.45, 0.02))
+		P.add(sh, P.sphere(0.065, 8), P.mat(Color("6d7178"), 0.3, 0.6), Vector3(0, -0.63, 0.03))
 		if side2 < 0:
 			_arm_l = sh
 		else:
 			_arm_r = sh
-	# Cabeza: casco de vidrio, aro y la cara del retrato.
+	# Cabeza: casco blanco, anillo de cuello y visor polarizado con el retrato detrás.
 	var head := Node3D.new()
-	head.position = Vector3(0, 1.36, 0)
+	head.position = Vector3(0, 1.66, 0)
 	_body.add_child(head)
-	P.add(head, P.sphere(0.27, 16), P.mat(white, 0.3, 0.35), Vector3(0, 0, -0.03))
+	P.add(head, P.cyl(0.13, 0.15, 0.06), P.mat(hard, 0.7, 0.35), Vector3(0, -0.15, 0))
+	P.add(head, P.sphere(0.16, 16), P.mat(Color("e8e9e6"), 0.15, 0.4), Vector3(0, 0, -0.02))
 	var face := MeshInstance3D.new()
-	face.mesh = P.quad(Vector2(0.44, 0.44))
+	face.mesh = P.quad(Vector2(0.25, 0.25))
 	var fm := ShaderMaterial.new()
 	fm.shader = FACE
 	fm.set_shader_parameter("portrait", UI.portrait_tex(portrait))
-	fm.set_shader_parameter("ring", suit.lightened(0.3))
+	fm.set_shader_parameter("ring", Color("2a2d33"))
 	face.material_override = fm
-	face.position = Vector3(0, 0.0, 0.3)
+	face.position = Vector3(0, 0.0, 0.15)
 	head.add_child(face)
-	P.add(head, P.torus(0.24, 0.29), P.mat(suit.darkened(0.1), 0.5, 0.35), Vector3(0, -0.2, 0))
-	P.add(head, P.cyl(0.015, 0.015, 0.22), P.mat(Color("8fa3c8")), Vector3(0.18, 0.28, -0.05))
-	P.add(head, P.sphere(0.035, 6), P.glow(Color("ff4d6d"), 2.0), Vector3(0.18, 0.4, -0.05))
+	P.add(head, P.sphere(0.135, 14), P.glass(Color("c89a4a"), 0.28), Vector3(0, 0.0, 0.035))
+	P.add(head, P.box(Vector3(0.05, 0.03, 0.03)), P.glow(Color("fff2d8"), 2.2), Vector3(0.12, 0.08, 0.1))
 	# Plataforma del ascensor (visible mientras viaja).
-	_lift = P.add(self, P.box(Vector3(1.6, 0.1, 1.2)), P.panel(Color("5b6d94"), Vector2(2, 1)), Vector3(0, -0.05, 0))
+	_lift = P.add(self, P.box(Vector3(1.6, 0.1, 1.2)), P.panel(Color("7d838c"), Vector2(2, 1), 0.0, Color.BLACK, 0.0, "floor"), Vector3(0, -0.05, 0))
 	_lift.visible = false
 
 

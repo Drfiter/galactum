@@ -1,21 +1,54 @@
 extends RefCounted
 ## Materiales y mobiliario 3D de las salas, hechos con primitivas de Godot
-## (cajas, cilindros, esferas...) y shaders propios: sin modelos ni texturas
-## externas. Los materiales se comparten (caché) para ahorrar memoria y llamadas.
+## (cajas, cilindros, esferas...). Las superficies usan texturas PBR reales
+## (assets/textures/pbr, CC0 de ambientCG) para un acabado de metal pintado y
+## gastado en vez de colores planos. Los materiales se comparten (caché).
 
 const PANEL = preload("res://assets/shaders/room_panel.gdshader")
+const PBR_DIR := "res://assets/textures/pbr/"
+
+## Superficies PBR: repeticiones de la textura por panel y brillo relativo
+## (el shader normaliza cada textura por su color medio).
+const SURFACES: Dictionary = {
+	"wall": [0.35, 1.0], "floor": [0.6, 1.0], "hull": [0.4, 1.0], "plain": [0.5, 1.0], "grate": [0.6, 0.9],
+}
 
 static var _mats: Dictionary = {}
 
 
-## Material iluminado de color liso.
+static func pbr_tex(surface: String, kind: String) -> Texture2D:
+	var path: String = PBR_DIR + "%s_%s.jpg" % [surface, kind]
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
+## Colores sobrios: apaga la saturación de la paleta de la interfaz para que
+## el mobiliario parezca metal pintado y no plástico.
+static func real_color(col: Color, keep: float = 0.45) -> Color:
+	var l: float = col.get_luminance()
+	return Color(l, l, l * 1.03).lerp(col, keep)
+
+
+## Material iluminado de metal pintado (textura en triplanar, sin depender de UV).
 static func mat(col: Color, metallic: float = 0.3, rough: float = 0.55) -> StandardMaterial3D:
 	var key: String = "m%s_%.2f_%.2f" % [col.to_html(), metallic, rough]
 	if not _mats.has(key):
 		var m := StandardMaterial3D.new()
-		m.albedo_color = col
+		var c: Color = real_color(col)
+		m.albedo_color = Color(minf(c.r * 1.7, 1.0), minf(c.g * 1.7, 1.0), minf(c.b * 1.7, 1.0))
 		m.metallic = metallic
 		m.roughness = rough
+		var at: Texture2D = pbr_tex("plain", "albedo")
+		if at != null:
+			m.albedo_texture = at
+			m.roughness_texture = pbr_tex("plain", "rough")
+			m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+			m.roughness = minf(1.0, rough * 1.6)
+			m.normal_enabled = true
+			m.normal_texture = pbr_tex("plain", "normal")
+			m.normal_scale = 0.3
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3.ONE * 1.4
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_mats[key] = m
 	return _mats[key]
 
@@ -49,13 +82,24 @@ static func glass(col: Color, alpha: float = 0.3) -> StandardMaterial3D:
 	return _mats[key]
 
 
-## Paneles metálicos procedurales (paredes, suelos, casco, persianas).
-static func panel(col: Color, tiles: Vector2, slats: float = 0.0, glow_col: Color = Color.BLACK, glow_line: float = 0.0) -> ShaderMaterial:
-	var key: String = "p%s_%s_%.1f_%s_%.2f" % [col.to_html(), str(tiles), slats, glow_col.to_html(), glow_line]
+## Paneles metálicos (paredes, suelos, casco, persianas) con textura PBR.
+## surface: "wall", "floor", "hull", "plain" o "grate" (ver SURFACES).
+static func panel(col: Color, tiles: Vector2, slats: float = 0.0, glow_col: Color = Color.BLACK, glow_line: float = 0.0, surface: String = "wall") -> ShaderMaterial:
+	var key: String = "p%s_%s_%.1f_%s_%.2f_%s" % [col.to_html(), str(tiles), slats, glow_col.to_html(), glow_line, surface]
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = PANEL
-		m.set_shader_parameter("base", col)
+		m.set_shader_parameter("base", real_color(col, 0.35))
+		var at: Texture2D = pbr_tex(surface, "albedo")
+		if at != null:
+			var sv: Array = SURFACES.get(surface, [0.5, 2.0])
+			m.set_shader_parameter("use_tex", true)
+			m.set_shader_parameter("albedo_tex", at)
+			m.set_shader_parameter("normal_tex", pbr_tex(surface, "normal"))
+			m.set_shader_parameter("rough_tex", pbr_tex(surface, "rough"))
+			m.set_shader_parameter("tex_mul", float(sv[0]))
+			m.set_shader_parameter("tint_gain", float(sv[1]))
+			m.set_shader_parameter("metallic_v", 0.55)
 		m.set_shader_parameter("tiles", tiles)
 		m.set_shader_parameter("slats", slats)
 		m.set_shader_parameter("bolts", 1.0 if slats <= 0.0 else 0.0)

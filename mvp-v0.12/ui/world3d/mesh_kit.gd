@@ -141,14 +141,27 @@ const SHIP_MODEL_PATH := "res://assets/models/nave/astronave.glb"
 const SHIP_MODEL_LENGTH := 4.5
 
 
-## Astronave tal como la ven todos en el mundo: el modelo 3D importado
-## (assets/models/nave/astronave.glb), con la proa hacia -Z y centrado en su altura.
+## Escena del casco `hull_id` (catálogo de la tienda) o null si no se puede cargar.
+## Devuelve también si el modelo ya viene centrado en altura.
+static func hull_scene(hull_id: String) -> Array:
+	var h: Dictionary = Catalog.hull(hull_id if not hull_id.is_empty() else Catalog.default_hull())
+	var path: String = str(h.get("model", SHIP_MODEL_PATH))
+	if not ResourceLoader.exists(path):
+		path = SHIP_MODEL_PATH
+		h = {}
+	# load() ya deja el recurso en la caché de Godot: no hace falta guardarlo aquí.
+	var scene: PackedScene = load(path) as PackedScene if ResourceLoader.exists(path) else null
+	return [scene, bool(h.get("center", false))]
+
+
+## Astronave tal como la ven todos en el mundo: el casco 3D que luce el comandante
+## (ver "hulls" en catalog_shop.json), con la proa hacia -Z y centrado en su altura.
 ## El color de relación lo siguen marcando el anillo y el nombre de la entidad.
 ## Si el modelo no se puede cargar, vuelve a la nave hecha en código.
-static func ship_model(team: Color) -> Node3D:
+static func ship_model(team: Color, hull_id: String = "") -> Node3D:
 	var root := Node3D.new()
-	# load() ya deja el recurso en la caché de Godot: no hace falta guardarlo aquí.
-	var scene: PackedScene = load(SHIP_MODEL_PATH) as PackedScene if ResourceLoader.exists(SHIP_MODEL_PATH) else null
+	var hs: Array = hull_scene(hull_id)
+	var scene: PackedScene = hs[0]
 	if scene == null:
 		var mi := MeshInstance3D.new()
 		mi.mesh = ship(team)
@@ -156,10 +169,11 @@ static func ship_model(team: Color) -> Node3D:
 		root.add_child(mi)
 		return root
 	var inst: Node3D = scene.instantiate()
-	# El .glb mide 1 de largo sobre X con la proa en -X y la quilla en y=0.
+	# El .glb mide 1 de largo sobre X con la proa en -X; la Astronave original
+	# apoya la quilla en y=0 y los cascos nuevos vienen centrados en altura.
 	inst.rotation_degrees = Vector3(0, -90, 0)
 	inst.scale = Vector3.ONE * SHIP_MODEL_LENGTH
-	inst.position.y = -SHIP_MODEL_LENGTH * 0.115
+	inst.position.y = 0.0 if bool(hs[1]) else -SHIP_MODEL_LENGTH * 0.115
 	root.add_child(inst)
 	return root
 

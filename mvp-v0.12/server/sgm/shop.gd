@@ -104,6 +104,47 @@ func buy_pack(p: Dictionary, pack_id: String) -> Dictionary:
 	return {"ok": true, "reward": reward, "usd": float(pk["usd"])}
 
 
+# ---------------------------------------------------------------- cascos (naves)
+
+func owned_hulls(p: Dictionary) -> Array:
+	var owned: Array = (p.get("ships_owned", []) as Array).duplicate()
+	if not owned.has(Catalog.default_hull()):
+		owned.push_front(Catalog.default_hull())
+	return owned
+
+
+## Compra un casco con Materia Oscura y lo equipa.
+func buy_hull(p: Dictionary, hull_id: String) -> Dictionary:
+	var h: Dictionary = Catalog.hull(hull_id)
+	if h.is_empty():
+		return _err("NOT_FOR_SALE", U.t("Esa nave no está a la venta"))
+	if owned_hulls(p).has(hull_id):
+		return _err("ALREADY_BOUGHT", U.t("Ya tienes esa nave"))
+	var cost: int = int(h.get("price_mo", 0))
+	if cost > 0 and not Eco.apply(p, {"dark_matter": -cost}, "shop:hull:%s" % hull_id):
+		return _err("INSUFFICIENT_RESOURCES", U.t("Materia Oscura insuficiente (%d)") % cost)
+	var owned: Array = p.get("ships_owned", [])
+	owned.append(hull_id)
+	p["ships_owned"] = owned
+	p["ship"] = hull_id
+	_stat_add(p, "mo_spent", cost)
+	if cost > 0:
+		srv.on_activity(p, "mo_spent", float(cost))
+	srv.bump_base_of(str(p["id"]))
+	srv.mark_player_dirty(p["id"])
+	return {"ok": true, "ship": hull_id, "cost": cost}
+
+
+## Cambia el casco que luce la Astronave (entre los que ya tiene).
+func equip_hull(p: Dictionary, hull_id: String) -> Dictionary:
+	if not owned_hulls(p).has(hull_id):
+		return _err("NOT_OWNED", U.t("Aún no tienes esa nave"))
+	p["ship"] = hull_id
+	srv.bump_base_of(str(p["id"]))
+	srv.mark_player_dirty(p["id"])
+	return {"ok": true, "ship": hull_id}
+
+
 # ---------------------------------------------------------------- bono diario
 
 func login_cfg() -> Dictionary:
@@ -187,5 +228,7 @@ func view(p: Dictionary) -> Dictionary:
 	return {
 		"login": login_state(p),
 		"packs_bought": p.get("packs_bought", []),
+		"ships_owned": owned_hulls(p),
+		"ship": Catalog.hull_of(p),
 		"usd_spent": float(p.get("stats", {}).get("usd_spent", 0.0)),
 	}

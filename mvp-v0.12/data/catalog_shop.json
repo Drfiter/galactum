@@ -101,6 +101,60 @@
   "resource_crate",
   "recruit_ticket"
  ],
+ "hulls": {
+  "_doc": "Cascos de la Astronave (solo estética, no cambian estadísticas). 'model' es un .glb de 1 unidad de largo sobre X con la proa en -X; 'center' indica si el modelo ya viene centrado en altura (los nuevos) o apoyado en la quilla (la Astronave original).",
+  "default": "astronave",
+  "list": [
+   {
+    "id": "astronave",
+    "name": "Astronave Pionera",
+    "desc": "El casco con el que empieza todo comandante.",
+    "model": "res://assets/models/nave/astronave.glb",
+    "price_mo": 0,
+    "center": false
+   },
+   {
+    "id": "aurora",
+    "name": "Corsario Aurora",
+    "desc": "Fragata de casco blanco y alas en media luna, pensada para la exploración.",
+    "model": "res://assets/models/naves/aurora.glb",
+    "price_mo": 1200,
+    "center": true
+   },
+   {
+    "id": "wraith",
+    "name": "Espectro Sombrío",
+    "desc": "Casco furtivo de aristas negras con brillo cian.",
+    "model": "res://assets/models/naves/wraith.glb",
+    "price_mo": 1800,
+    "center": true
+   },
+   {
+    "id": "ember",
+    "name": "Acorazado Brasa",
+    "desc": "Casco blindado de combate con cuatro motores de plasma.",
+    "model": "res://assets/models/naves/ember.glb",
+    "price_mo": 2400,
+    "center": true
+   },
+   {
+    "id": "lance",
+    "name": "Lanza Solar",
+    "desc": "Interceptor de doble proa con detalles dorados y motores gemelos.",
+    "model": "res://assets/models/naves/lance.glb",
+    "price_mo": 3000,
+    "center": true
+   },
+   {
+    "id": "leviathan",
+    "name": "Leviatán del Vacío",
+    "desc": "Casco orgánico de origen xenoforme, cultivado más que construido.",
+    "model": "res://assets/models/naves/leviathan.glb",
+    "price_mo": 4000,
+    "center": true
+   }
+  ]
+ },
  "bundles": [
   {
    "id": "b_rod",

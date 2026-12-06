@@ -1,9 +1,9 @@
 extends Node3D
 ## Interior de la Astronave en corte lateral 3D: la nave se ve de costado,
 ## abierta como una maqueta, con 4 cubiertas de 6 salas unidas por un ascensor.
-## Salas, casco, luces y tripulantes son modelos 3D hechos con primitivas y
-## shaders propios (sin recursos externos). Es solo presentación: el estado sale
-## de GameClient y del catálogo.
+## El casco exterior es el modelo 3D de la nave equipada (cortado como maqueta);
+## salas, luces y tripulantes se arman con primitivas y texturas PBR. Es solo
+## presentación: el estado sale de GameClient y del catálogo.
 ##
 ## Expone la misma interfaz que la cubierta 3D (ship_deck_3d.gd): activate,
 ## fit_to, building_screen_pos, pop_bubble, labels_screen_rect y las señales.
@@ -14,6 +14,8 @@ const Crew3D = preload("res://ui/base/side3d/crew_3d.gd")
 const ShipDeck3D = preload("res://ui/base/ship_deck_3d.gd")
 const UI = preload("res://ui/ui.gd")
 const STARS = preload("res://assets/shaders/starfield.gdshader")
+const HULL_CUT = preload("res://assets/shaders/hull_cut.gdshader")
+const Kit = preload("res://ui/world3d/mesh_kit.gd")
 
 signal room_tapped(room_id: String)
 signal bubble_tapped(room_id: String)
@@ -31,7 +33,8 @@ const ROWS: int = 4
 const FOV: float = 30.0
 const PITCH_DEG: float = -4.0
 const TAP_SLOP: float = 16.0
-const MAX_ZOOM: float = 2.6
+const MAX_ZOOM: float = 3.2
+const HULL_LEN: float = 1.4   # largo del casco respecto de la estructura de cubiertas
 
 ## Cubiertas de arriba abajo; a la izquierda las salas de la Fase 1, a la derecha
 ## las que se construyen después (los pasillos quedan siempre conectados).
@@ -53,7 +56,9 @@ var rooms: Dictionary = {}        # room_id -> Room3D
 var _walkers: Dictionary = {}     # walker_id -> Crew3D
 var _cols: int = COLS
 var _bounds: Rect2                # en el plano XY de la nave
-var _flames: Array = []
+var _frame: Rect2                 # cubiertas y estructura, en el plano XY de la nave
+var _hull_root: Node3D
+var _hull_id: String = ""
 var _t: float = 0.0
 var _acc: float = 0.0
 var _press_pos: Vector2 = Vector2.ZERO
@@ -89,7 +94,7 @@ func _ready() -> void:
 	_build_environment()
 	camera.fov = FOV
 	camera.near = 0.5
-	camera.far = 120.0
+	camera.far = 260.0
 	camera.rotation_degrees = Vector3(PITCH_DEG, 0, 0)
 	add_child(camera)
 	GameClient.player_updated.connect(_on_player)
@@ -132,81 +137,166 @@ func _build_hull() -> void:
 	var gh: float = top - bottom
 	var left: float = -ELEV_W - 0.3
 	var right: float = gw + 0.3
-	var steel := Color("1f2a4d")
-	var hull_mat: Material = P.panel(steel, Vector2(_cols * 3, 10))
-	var edge: Material = P.glow(Color("3fd0ff"), 1.5)
-	# Placa trasera del casco (detrás de las salas).
-	P.add(self, P.box(Vector3(right - left + 0.6, gh + 0.6, 0.3)), P.panel(Color("141c36"), Vector2(_cols * 2, 6)), Vector3((left + right) / 2.0, (top + bottom) / 2.0, -RD - 0.2))
-	# Marco del corte: techo, quilla y laterales con borde luminoso.
+	_frame = Rect2(Vector2(left, bottom), Vector2(right - left, gh))
+	var frame_mat: Material = P.panel(Color("5e646c"), Vector2(_cols * 3, 10), 0.0, Color.BLACK, 0.0, "hull")
+	# Mamparo trasero (detrás de las salas).
+	P.add(self, P.box(Vector3(right - left + 0.6, gh + 0.6, 0.3)), P.panel(Color("3e434a"), Vector2(_cols * 2, 6), 0.0, Color.BLACK, 0.0, "wall"), Vector3((left + right) / 2.0, (top + bottom) / 2.0, -RD - 0.2))
+	# Estructura del corte: techo, quilla y laterales.
 	for y: float in [top + 0.25, bottom - 0.25]:
-		P.add(self, P.box(Vector3(right - left + 0.8, 0.5, RD + 0.6)), hull_mat, Vector3((left + right) / 2.0, y, -RD / 2.0))
-		P.add(self, P.box(Vector3(right - left + 0.8, 0.06, 0.06)), edge, Vector3((left + right) / 2.0, y + (0.25 if y > 0 else -0.25), 0.32))
+		P.add(self, P.box(Vector3(right - left + 0.8, 0.5, RD + 0.6)), frame_mat, Vector3((left + right) / 2.0, y, -RD / 2.0))
 	for x: float in [left - 0.25, right + 0.25]:
-		P.add(self, P.box(Vector3(0.5, gh + 1.0, RD + 0.6)), hull_mat, Vector3(x, (top + bottom) / 2.0, -RD / 2.0))
-	# Losas entre cubiertas con tira de luz.
+		P.add(self, P.box(Vector3(0.5, gh + 1.0, RD + 0.6)), frame_mat, Vector3(x, (top + bottom) / 2.0, -RD / 2.0))
+	# Losas entre cubiertas.
 	for row: int in range(ROWS - 1):
 		var y2: float = -row * (RH + SLAB) - SLAB / 2.0
-		P.add(self, P.box(Vector3(right - left, SLAB, RD + 0.2)), P.panel(Color("2c3966"), Vector2(_cols * 3, 1)), Vector3((left + right) / 2.0, y2, -RD / 2.0))
-		P.add(self, P.box(Vector3(right - left, 0.04, 0.04)), P.glow(Color("3fd0ff"), 0.9), Vector3((left + right) / 2.0, y2 - SLAB / 2.0 + 0.03, 0.12))
-	# Ascensor: hueco, rieles y rótulos de cubierta.
-	P.add(self, P.quad(Vector2(ELEV_W, gh)), P.panel(Color("0e1430"), Vector2(2, 12)), Vector3(-ELEV_W / 2.0, (top + bottom) / 2.0, -RD + 0.02))
+		P.add(self, P.box(Vector3(right - left, SLAB, RD + 0.2)), P.panel(Color("5a6068"), Vector2(_cols * 3, 1), 0.0, Color.BLACK, 0.0, "hull"), Vector3((left + right) / 2.0, y2, -RD / 2.0))
+	# Ascensor: hueco de rejilla, rieles de acero y rótulos de cubierta.
+	P.add(self, P.quad(Vector2(ELEV_W, gh)), P.panel(Color("4a4f56"), Vector2(2, 12), 0.0, Color.BLACK, 0.0, "grate"), Vector3(-ELEV_W / 2.0, (top + bottom) / 2.0, -RD + 0.02))
 	for x2: float in [-ELEV_W + 0.15, -0.15]:
-		P.add(self, P.box(Vector3(0.08, gh, 0.08)), P.glow(Color("3fd0ff"), 0.8), Vector3(x2, (top + bottom) / 2.0, -RD * 0.5))
+		P.add(self, P.box(Vector3(0.08, gh, 0.08)), P.mat(Color("9aa0a8"), 0.85, 0.3), Vector3(x2, (top + bottom) / 2.0, -RD * 0.5))
 	for row2: int in range(ROWS):
-		var lab: Label3D = Room3D.label("C%d" % (row2 + 1), 72, Color("3fd0ff"))
+		var lab: Label3D = Room3D.label("C%d" % (row2 + 1), 72, Color("d9dee6"))
 		lab.position = Vector3(-ELEV_W / 2.0, -row2 * (RH + SLAB) + RH - 0.45, 0.05)
 		add_child(lab)
-	# Motores con llamas (izquierda).
-	for k: int in range(3):
-		var cy: float = top - gh * (0.2 + 0.3 * k)
-		P.add(self, P.cyl(0.9, 1.2, 1.6, 20), P.panel(Color("2a355e"), Vector2(6, 1)), Vector3(left - 1.2, cy, -RD / 2.0), Vector3(0, 0, 90))
-		P.add(self, P.torus(0.95, 1.15), edge, Vector3(left - 2.0, cy, -RD / 2.0), Vector3(0, 0, 90))
-		var flame := P.add(self, P.cyl(0.0, 0.8, 2.6, 16), P.glow(Color("6fd6ff"), 2.4), Vector3(left - 3.3, cy, -RD / 2.0), Vector3(0, 0, -90))
-		var inner := P.add(self, P.cyl(0.0, 0.45, 1.8, 12), P.glow(Color("eafaff"), 3.0), Vector3(left - 2.9, cy, -RD / 2.0), Vector3(0, 0, -90))
-		_flames.append([flame, inner, k])
-	# Proa (derecha) con cabina de vidrio.
-	var nose := P.add(self, P.cyl(0.0, gh * 0.5 + 0.5, 5.0, 4), hull_mat, Vector3(right + 2.7, (top + bottom) / 2.0, -RD / 2.0), Vector3(45, 0, -90))
-	nose.scale = Vector3(1.0, 1.0, (RD + 0.6) / (gh + 1.0) * 1.4)
-	P.add(self, P.sphere(1.1, 16), P.glass(Color("6fd6ff"), 0.45), Vector3(right + 1.6, (top + bottom) / 2.0 + 0.8, -RD / 2.0 + 0.4))
-	# Aletas.
-	for sgn: float in [1.0, -1.0]:
-		var fy: float = top + 1.0 if sgn > 0 else bottom - 1.0
-		P.add(self, P.box(Vector3(6.0, 1.4, 0.4)), hull_mat, Vector3(left + 3.5, fy, -RD / 2.0), Vector3(0, 0, 14.0 * sgn))
-		P.add(self, P.box(Vector3(5.6, 0.06, 0.06)), edge, Vector3(left + 3.5, fy + 0.7 * sgn, -RD / 2.0 + 0.22), Vector3(0, 0, 14.0 * sgn))
-	# Encuadre: las cubiertas (motores y proa pueden quedar bajo los paneles).
-	_bounds = Rect2(Vector2(left - 0.6, bottom - 0.5), Vector2(right - left + 1.2, gh + 1.0))
+	# Casco exterior: el modelo 3D de la nave que luce el comandante.
+	_hull_root = Node3D.new()
+	add_child(_hull_root)
+	_sync_hull()
+	# Encuadre: las cubiertas y el casco completo (proa y motores) a los lados.
+	var side: float = (right - left) * (HULL_LEN - 1.0) / 2.0 + 0.5
+	_bounds = Rect2(Vector2(left - side, bottom - 1.2), Vector2(right - left + side * 2.0, gh + 2.4))
+
+
+## Coloca detrás de las cubiertas el casco equipado, cortado por la mitad como
+## una maqueta (hull_cut.gdshader): la proa a la derecha y los motores a la izquierda.
+func _sync_hull() -> void:
+	var hid: String = Catalog.default_hull()
+	if not GameClient.me.is_empty():
+		hid = str(GameClient.me.get("shop", {}).get("ship", hid))
+	if hid == _hull_id or _hull_root == null:
+		return
+	_hull_id = hid
+	for c: Node in _hull_root.get_children():
+		c.queue_free()
+	var scene: PackedScene = Kit.hull_scene(hid)[0]
+	if scene == null:
+		return
+	var inst: Node3D = scene.instantiate()
+	var box: AABB = _model_aabb(inst)
+	if box.size.x <= 0.0:
+		inst.free()
+		return
+	# Largo fijo respecto de las cubiertas: se ven la proa y los motores completos;
+	# en los cascos bajos las cubiertas sobresalen un poco, como un corte de maqueta.
+	var hull_len: float = _frame.size.x * HULL_LEN
+	var s: float = hull_len / box.size.x
+	# Los cascos bajos se estiran un poco en altura (máx. 45%) para envolver las
+	# cubiertas, como en un corte de maqueta.
+	var fy: float = clampf(_frame.size.y * 1.08 / (box.size.y * s), 1.0, 1.45)
+	var cut_z: float = -RD - 0.35
+	var c: Vector3 = box.get_center()
+	inst.scale = Vector3(s, s * fy, s)
+	inst.rotation_degrees = Vector3(0, 180, 0)
+	var target := Vector3(_frame.get_center().x, _frame.get_center().y, cut_z)
+	inst.position = target + Vector3(c.x * s, -c.y * s * fy, c.z * s)
+	_hull_root.add_child(inst)
+	_cut_materials(inst, (_hull_root.global_transform * Vector3(0, 0, cut_z)).z)
+
+
+static func _model_aabb(root: Node3D) -> AABB:
+	var out := AABB()
+	var first: bool = true
+	var stack: Array = [[root, Transform3D.IDENTITY]]
+	while not stack.is_empty():
+		var it: Array = stack.pop_back()
+		var n: Node = it[0]
+		var xf: Transform3D = it[1]
+		for ch: Node in n.get_children():
+			if ch is Node3D:
+				var cxf: Transform3D = xf * (ch as Node3D).transform
+				if ch is MeshInstance3D and (ch as MeshInstance3D).mesh != null:
+					var bb: AABB = cxf * (ch as MeshInstance3D).mesh.get_aabb()
+					out = bb if first else out.merge(bb)
+					first = false
+				stack.append([ch, cxf])
+	return out
+
+
+static func _cut_materials(root: Node, cut_z: float) -> void:
+	for n: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i: int in range(mi.mesh.get_surface_count()):
+			var src := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			var sm := ShaderMaterial.new()
+			sm.shader = HULL_CUT
+			sm.set_shader_parameter("cut_z", cut_z)
+			if src != null:
+				sm.set_shader_parameter("albedo_tex", src.albedo_texture)
+				sm.set_shader_parameter("albedo_mul", src.albedo_color)
+				if src.normal_enabled and src.normal_texture != null:
+					sm.set_shader_parameter("normal_tex", src.normal_texture)
+					sm.set_shader_parameter("has_normal", true)
+				if src.roughness_texture != null:
+					sm.set_shader_parameter("orm_tex", src.roughness_texture)
+					sm.set_shader_parameter("has_orm", true)
+				if src.emission_enabled and src.emission_texture != null:
+					sm.set_shader_parameter("emission_tex", src.emission_texture)
+					sm.set_shader_parameter("emission_energy", src.emission_energy_multiplier)
+			mi.set_surface_override_material(i, sm)
 
 
 func _build_environment() -> void:
 	# Fondo de estrellas detrás de la nave.
 	var bg := MeshInstance3D.new()
-	bg.mesh = P.quad(Vector2(260, 140))
+	bg.mesh = P.quad(Vector2(320, 170))
 	var sm := ShaderMaterial.new()
 	sm.shader = STARS
 	bg.material_override = sm
-	bg.position = Vector3(_cols * RW / 2.0, -6, -45)
+	bg.position = Vector3(_cols * RW / 2.0, -6, -60)
 	add_child(bg)
-	# Ambiente: penumbra azulada; cada sala aporta su propia luz.
+	# Cielo tenue solo para la luz ambiente y los reflejos del metal.
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("2a3346")
+	sky_mat.sky_horizon_color = Color("5a6272")
+	sky_mat.ground_horizon_color = Color("3a3f4a")
+	sky_mat.ground_bottom_color = Color("0b0d12")
+	sky_mat.sun_angle_max = 30.0
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("03050f")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("5a6aa8")
+	env.background_color = Color("020308")
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.55
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.2
 	env.glow_enabled = true
-	env.glow_intensity = 0.7
-	env.glow_bloom = 0.05
-	env.glow_hdr_threshold = 1.1
+	env.glow_intensity = 0.45
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.25
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	camera.environment = env
-	# Luz de relleno frontal suave (resalta casco y personajes).
+	# Luz principal: blanca y cálida, desde arriba a la izquierda y por delante.
 	var key := DirectionalLight3D.new()
-	key.rotation_degrees = Vector3(-35, 20, 0)
-	key.light_energy = 0.45
-	key.light_color = Color("cfe0ff")
+	key.rotation_degrees = Vector3(-38, -28, 0)
+	key.light_energy = 1.15
+	key.light_color = Color("fff3e4")
+	key.light_specular = 0.8
 	key.shadow_enabled = false
 	add_child(key)
+	# Luz de contorno fría desde atrás: separa el casco del fondo.
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-18, 155, 0)
+	rim.light_energy = 0.7
+	rim.light_color = Color("8fb4ff")
+	rim.shadow_enabled = false
+	add_child(rim)
 
 
 # ---------------------------------------------------------------- geometría
@@ -312,6 +402,7 @@ func _on_player() -> void:
 		return
 	for id: String in rooms:
 		(rooms[id] as Room3D).sync_state()
+	_sync_hull()
 	_sync_walkers()
 
 
@@ -352,11 +443,6 @@ func _process(delta: float) -> void:
 			(rooms[id] as Room3D).tick_state()
 	for id2: String in rooms:
 		(rooms[id2] as Room3D).animate(delta)
-	for f: Array in _flames:
-		var k: int = int(f[2])
-		var s: float = 1.0 + 0.12 * sin(_t * 23.0 + k * 1.7) + 0.08 * sin(_t * 37.0 + k)
-		(f[0] as Node3D).scale = Vector3(1.0, s, 1.0)
-		(f[1] as Node3D).scale = Vector3(1.0, s * 0.95, 1.0)
 
 
 # ---------------------------------------------------------------- toques

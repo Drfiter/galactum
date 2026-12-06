@@ -158,8 +158,13 @@ func refresh(e: Dictionary) -> void:
 			if relation == "enemy" and str(e.get("tag", "")).is_empty():
 				relation = "neutral"
 			var col: Color = UI.REL_COLORS.get(relation, UI.TEXT)
-			if model.get_child_count() == 0:
-				model.add_child(Kit.ship_model(col))
+			# Cada comandante luce su casco; si lo cambia, se vuelve a armar el modelo.
+			var hull_id: String = str(e.get("ship", ""))
+			if model.get_child_count() == 0 or str(model.get_meta("hull", "")) != hull_id:
+				for c: Node in model.get_children():
+					c.queue_free()
+				model.add_child(Kit.ship_model(col, hull_id))
+				model.set_meta("hull", hull_id)
 			model.scale = Vector3.ONE * 1.25
 			(_ring.material_override as ShaderMaterial).set_shader_parameter("color", col)
 			var tag: String = str(e.get("tag", ""))

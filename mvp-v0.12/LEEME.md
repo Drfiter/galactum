@@ -63,6 +63,14 @@ Para la presentación hay botones **"Demo: …"** (simular el siguiente día del
 
 ---
 
+### Naves de la flota y vista lateral realista
+
+- **Tienda → Naves**: además de la Astronave Pionera hay 5 cascos (Corsario Aurora, Espectro Sombrío, Acorazado Brasa, Lanza Solar y Leviatán del Vacío). Se compran con Materia Oscura y se equipan. Son solo estética: no cambian estadísticas. Datos en `data/catalog_shop.json` → `hulls`.
+- **Mapa**: cada comandante luce su casco y todos lo ven. Los bots reciben uno fijo según su id. La repetición de batalla muestra el casco del defensor.
+- **Vista lateral**: el casco exterior es el modelo 3D de la nave equipada, cortado como maqueta detrás de las cubiertas. Paredes, suelos y mobiliario usan texturas PBR reales (CC0 de ambientCG, en `assets/textures/pbr`, con créditos). La iluminación es realista, con cielo para los reflejos, y los tripulantes tienen proporciones adultas y traje EVA.
+- **Modelos**: `assets/models/naves/*.glb`, generados con `tools/blender/procesar_naves_blender.py`. El script reduce los polígonos, hornea un atlas 2048 con color, normales, oclusión, detalle de paneles, rugosidad, metal y emisión, y deja la proa en -X con 1 unidad de largo. Las imágenes de la tienda salen de `tools/blender/render_preview_naves.py`.
+- Capturas: `godot --path . res://tests/shots_naves.tscn`.
+
 ### Correcciones v0.12.2 (feedback del 26/10/2026)
 
 Informe completo con evidencias: `docs/Informe_correcciones_feedback_2026-11-09.pdf` (en la raíz del repositorio).

@@ -26,6 +26,7 @@ func _ready() -> void:
 	test_no_internal_state_names()
 	await test_deck_labels_fit()
 	await test_side_view()
+	await test_ship_hulls()
 	await test_alliance_chat_tags()
 	test_no_commander_named_like_crew()
 	await test_audio()
@@ -185,6 +186,44 @@ func test_no_commander_named_like_crew() -> void:
 		if crew_names.has(str(p.get("name", "")).to_lower()):
 			clash.append(p["name"])
 	check(clash.is_empty(), "ningún comandante se llama como un tripulante %s" % str(clash))
+
+
+## Naves de la tienda: se compran con MO, se equipan, viajan al mapa y a la
+## vista lateral, y los bots lucen cascos distintos.
+func test_ship_hulls() -> void:
+	var srv: Node = GameClient.local_server
+	var p: Dictionary = srv.player(str(GameClient.me.get("id", "")))
+	check(Catalog.hulls().size() >= 6, "la tienda ofrece la Astronave y las 5 naves nuevas")
+	var missing: Array = []
+	for h: Dictionary in Catalog.hulls():
+		if not ResourceLoader.exists(str(h["model"])):
+			missing.append(h["id"])
+		if not ResourceLoader.exists("res://assets/models/naves/%s_preview.png" % h["id"]):
+			missing.append(str(h["id"]) + "_preview")
+	check(missing.is_empty(), "cada nave tiene su modelo 3D y su imagen de tienda %s" % str(missing))
+	check(Catalog.hull_of(p) == Catalog.default_hull(), "un comandante nuevo luce la Astronave Pionera")
+	var mo0: Variant = p["resources"].get("dark_matter", 0)
+	p["resources"]["dark_matter"] = 0
+	check(not bool(srv.shop.buy_hull(p, "aurora").get("ok", false)), "sin Materia Oscura no se puede comprar una nave")
+	p["resources"]["dark_matter"] = 10000
+	var r: Dictionary = srv.shop.buy_hull(p, "aurora")
+	check(bool(r.get("ok", false)) and int(p["resources"]["dark_matter"]) == 10000 - int(Catalog.hull("aurora")["price_mo"]), "comprar el Corsario Aurora cobra su precio en MO")
+	check(Catalog.hull_of(p) == "aurora", "la nave comprada queda equipada")
+	check(str(srv._entity_view(str(p["base_id"]), U.now_ms()).get("ship", "")) == "aurora", "el mapa muestra a todos el casco equipado")
+	check(str(srv.shop.buy_hull(p, "aurora").get("code", "")) == "ALREADY_BOUGHT", "no se puede comprar dos veces la misma nave")
+	check(str(srv.shop.equip_hull(p, "leviathan").get("code", "")) == "NOT_OWNED", "no se puede equipar una nave que no se tiene")
+	await _wait(0.8)
+	game.show_base()
+	await _wait(0.5)
+	check(game.deck_side._hull_id == "aurora", "la vista lateral muestra el casco equipado")
+	check(bool(srv.shop.equip_hull(p, "astronave").get("ok", false)) and Catalog.hull_of(p) == "astronave", "se puede volver a la Astronave Pionera")
+	var bot_hulls: Dictionary = {}
+	for o: Dictionary in srv.state["players"].values():
+		if bool(o.get("is_bot", false)):
+			bot_hulls[Catalog.hull_of(o)] = true
+	check(bot_hulls.size() >= 3, "los bots lucen naves distintas en el mapa (%d cascos)" % bot_hulls.size())
+	p["resources"]["dark_matter"] = mo0
+	await _wait(0.5)
 
 
 ## Error 6: el juego no tenía sonido ni música.
