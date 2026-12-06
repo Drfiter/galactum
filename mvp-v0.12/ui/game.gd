@@ -5,7 +5,7 @@ const UI = preload("res://ui/ui.gd")
 const U = preload("res://shared/util.gd")
 const MapView = preload("res://ui/world3d/map_view_3d.gd")
 const ShipDeck = preload("res://ui/base/ship_deck_3d.gd")
-const ShipSide = preload("res://ui/base/ship_side_view.gd")
+const ShipSide = preload("res://ui/base/side3d/ship_side_3d.gd")
 const SETTINGS_PATH: String = "user://settings.cfg"
 const Hud = preload("res://ui/hud/hud.gd")
 const BaseView = preload("res://ui/base/base_view.gd")
@@ -40,7 +40,7 @@ const PANELS: Dictionary = {
 var map_view: Node3D
 var deck: Node            # vista de la nave en uso (lateral o 3D)
 var deck_3d: Node3D
-var deck_side: Control
+var deck_side: Node3D
 var side_view: bool = true  # vista lateral por defecto; se recuerda en settings.cfg
 var hud: Control
 var base_view: Control
@@ -66,11 +66,8 @@ func _ready() -> void:
 	map_view.empty_tapped.connect(_on_empty_tapped)
 	deck_3d = ShipDeck.new()
 	add_child(deck_3d)
-	var side_layer := CanvasLayer.new()
-	side_layer.layer = 2
-	add_child(side_layer)
 	deck_side = ShipSide.new()
-	side_layer.add_child(deck_side)
+	add_child(deck_side)
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) == OK:
 		side_view = bool(cfg.get_value("view", "ship_side", true))
@@ -309,7 +306,6 @@ func show_map() -> void:
 	base_view.visible = false
 	deck_3d.activate(false)
 	deck_side.activate(false)
-	get_viewport().disable_3d = false
 	map_view.visible = true
 	map_view.process_mode = Node.PROCESS_MODE_INHERIT
 	map_view.camera.make_current()
@@ -323,8 +319,6 @@ func show_base() -> void:
 	map_view.process_mode = Node.PROCESS_MODE_DISABLED  # el mapa oculto no anima ni procesa
 	(deck_3d if side_view else deck_side).activate(false)
 	deck.activate(true)
-	# La vista lateral es 2D: sin mundo 3D que dibujar, el teléfono ahorra batería.
-	get_viewport().disable_3d = side_view
 	map_view.input_enabled = false
 	map_view.clear_selection()
 	cancel_relocation()

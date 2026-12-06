@@ -6,7 +6,7 @@ Estrategia espacial MMO inspirada en *Lords Mobile*: tu **Astronave** es tu base
 
 ## 1. Ejecutar en PC (Windows)
 
-**Lo más rápido (sin instalar nada):** en el repositorio, abre `releases/windows/Galactum-2026-12-05-v0.12.6-windows.zip`, extrae `Galactum.exe` y haz doble clic. Si Windows muestra «Windows protegió su PC»: *Más información* → *Ejecutar de todas formas* (el ejecutable no tiene firma digital). Incluye JUGAR, JUGAR CON CUENTA, la mejora general y la nueva vista lateral de la nave.
+**Lo más rápido (sin instalar nada):** en el repositorio, abre `releases/windows/Galactum-2026-12-06-v0.12.6-windows.zip`, extrae `Galactum.exe` y haz doble clic. Si Windows muestra «Windows protegió su PC»: *Más información* → *Ejecutar de todas formas* (el ejecutable no tiene firma digital). Incluye JUGAR, JUGAR CON CUENTA, la mejora general y la nueva nave en corte lateral 3D con tripulantes.
 
 
 1. Copia `Godot_v4.6.2-stable_win64.exe` dentro de la carpeta `Godot/` (es el mismo ejecutable de la demo anterior).
@@ -130,7 +130,7 @@ Abre la carpeta `mvp-v0.12` en Visual Studio Code; te sugerirá la extensión **
 
 ## 4. Exportar a Android (APK)
 
-**Instalar el APK ya compilado:** el más reciente es `releases/android/Galactum-2026-12-05-v0.12.6.apk` (v0.12.6: vista lateral de la nave con tripulantes, más todo lo anterior). Se instala encima de la v0.12.5. Si tienes una versión anterior a la v0.12.5 (v0.12.4, v0.12.3 o la del 25/10), desinstálala primero: está firmada con otra clave y Android diría «La app no se instaló». Cópialo al teléfono (o descárgalo directo en él), ábrelo y, cuando Android lo pida, permite *Instalar apps desconocidas* para esa app (Archivos/Chrome). Requiere Android 7.0+ (ARM 32/64 bits). Se juega en horizontal y sin conexión.
+**Instalar el APK ya compilado:** el más reciente es `releases/android/Galactum-2026-12-06-v0.12.6.apk` (v0.12.6: nave en corte lateral 3D con salas, luces y tripulantes, más todo lo anterior). Se instala encima de la v0.12.5. Si tienes una versión anterior a la v0.12.5 (v0.12.4, v0.12.3 o la del 25/10), desinstálala primero: está firmada con otra clave y Android diría «La app no se instaló». Cópialo al teléfono (o descárgalo directo en él), ábrelo y, cuando Android lo pida, permite *Instalar apps desconocidas* para esa app (Archivos/Chrome). Requiere Android 7.0+ (ARM 32/64 bits). Se juega en horizontal y sin conexión.
 
 **Exportarlo tú mismo:**
 

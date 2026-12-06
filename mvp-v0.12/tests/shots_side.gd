@@ -18,6 +18,12 @@ func _ready() -> void:
 	game.show_base()
 	await _wait(1.5)
 	await shot("S1_nave_lateral")
+	# Zoom sobre el Puente para ver de cerca salas y tripulantes.
+	if game.deck.has_method("_set_zoom"):
+		game.deck._set_zoom(2.4, game.deck.building_screen_pos("sensors"))
+		await _wait(0.8)
+		await shot("S1b_zoom")
+		game.deck._set_zoom(1.0, Vector2.ZERO)
 	# Producción acumulada: burbujas para recolectar.
 	U.debug_offset_ms += 8 * 60 * 1000
 	await _wait(1.0)

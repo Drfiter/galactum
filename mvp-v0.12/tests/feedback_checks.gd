@@ -256,7 +256,7 @@ func _wait(s: float) -> void:
 func test_side_view() -> void:
 	game.show_base()
 	await _wait(0.5)
-	var sv: Control = game.deck_side
+	var sv: Node3D = game.deck_side
 	check(game.deck == sv and sv.visible, "la nave se muestra en vista lateral por defecto")
 	check(sv.rooms.size() == Catalog.room_order.size(), "la vista lateral tiene todas las salas del catálogo (%d)" % sv.rooms.size())
 	var ok_state: bool = true
