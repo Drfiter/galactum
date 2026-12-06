@@ -94,8 +94,9 @@ func _build_top() -> void:
 	var nv := UI.vbox(0)
 	nv.custom_minimum_size.x = 170
 	name_label = UI.label("", 16, UI.TEXT, "bold")
+	nv.alignment = BoxContainer.ALIGNMENT_CENTER
 	name_label.clip_text = true
-	power_label = UI.label("", 15, UI.GOLD, "bold")
+	power_label = UI.label("", 14, UI.CYAN, "semibold")
 	power_label.clip_text = true
 	nv.add_child(name_label)
 	nv.add_child(power_label)
@@ -112,8 +113,10 @@ func _build_top() -> void:
 	strip_btn.add_child(strip)
 	for id: String in TOP_RES + TOP_CUR:
 		var chip := UI.hbox(3)
-		chip.custom_minimum_size.x = 64 if id in TOP_RES else 74
-		chip.add_child(UI.icon(UI.res_icon_name(id), 22))
+		chip.custom_minimum_size.x = 58 if id in TOP_RES else 65
+		chip.alignment = BoxContainer.ALIGNMENT_CENTER
+		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		chip.add_child(UI.icon(UI.res_icon_name(id), 19))
 		var l := UI.label("0", 15, UI.TEXT, "semibold")
 		if id == "dark_matter":
 			l.add_theme_color_override("font_color", Color("e2b8ff"))
@@ -151,14 +154,11 @@ func _build_bottom() -> void:
 	toggle_btn = Button.new()
 	UI.click(toggle_btn)
 	toggle_btn.focus_mode = Control.FOCUS_NONE
-	toggle_btn.custom_minimum_size = Vector2(108, 108)
-	var round_sb := UI.sb(Color("123a6b"), UI.CYAN, 54, 3, 0)
-	round_sb.shadow_color = Color(0.2, 0.7, 1.0, 0.35)
-	round_sb.shadow_size = 12
-	toggle_btn.add_theme_stylebox_override("normal", round_sb)
-	toggle_btn.add_theme_stylebox_override("hover", UI.sb(Color("174a85"), Color("8fe9ff"), 54, 3, 0))
-	toggle_btn.add_theme_stylebox_override("pressed", UI.sb(Color("0d2a4f"), UI.CYAN, 54, 3, 0))
-	toggle_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	toggle_btn.custom_minimum_size = Vector2(106, 70)
+	toggle_btn.theme_type_variation = "TabButton"
+	toggle_btn.add_theme_stylebox_override("normal", UI.sb(Color(UI.PANEL, 0.98), UI.CYAN, 3, 1, 0))
+	toggle_btn.add_theme_stylebox_override("hover", UI.sb(Color("19383e"), UI.CYAN, 3, 1, 0))
+	toggle_btn.add_theme_stylebox_override("pressed", UI.sb(Color("24494d"), UI.CYAN, 3, 1, 0))
 	toggle_btn.pressed.connect(func() -> void:
 		if in_base:
 			game.show_map()
@@ -168,25 +168,25 @@ func _build_bottom() -> void:
 	var tv := UI.vbox(0, BoxContainer.ALIGNMENT_CENTER)
 	UI.full_rect(tv)
 	toggle_btn.add_child(tv)
-	var ti := UI.icon("ui_map", 46)
+	var ti := UI.icon("ui_map", 26, UI.CYAN)
 	ti.name = "Icon"
 	ti.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tv.add_child(ti)
-	toggle_label = UI.outline(UI.label(U.t("MAPA"), 20, UI.TEXT, "game"), 6)
+	toggle_label = UI.label(U.t("MAPA"), 16, UI.TEXT, "semibold")
 	toggle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tv.add_child(toggle_label)
 
-	menu_bar = UI.hbox(8)
+	menu_bar = UI.hbox(4)
 	add_child(menu_bar)
 	for entry: Array in [["missions", U.t("Misiones"), "ui_missions"], ["reports", U.t("Informes"), "ui_reports"], ["alliance", U.t("Alianza"), "ui_alliance"], ["galaxy", U.t("Galaxia"), "ui_galaxy"], ["shop", U.t("Tienda"), "ui_shop"], ["inventory", U.t("Objetos"), "ui_inventory"], ["lab", U.t("Laboratorio"), "ui_lab"], ["settings", U.t("Menú"), "ui_settings"]]:
 		var b := Button.new()
 		UI.click(b)
 		b.theme_type_variation = "TabButton"
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(88, 72)
+		b.custom_minimum_size = Vector2(84, 58)
 		var v := UI.vbox(2, BoxContainer.ALIGNMENT_CENTER)
 		UI.full_rect(v)
-		var ic := UI.icon(entry[2], 30, UI.TEXT)
+		var ic := UI.icon(entry[2], 23, UI.CYAN)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(ic)
 		var l := UI.label(entry[1], 13, UI.TEXT_DIM, "semibold")
@@ -222,21 +222,15 @@ func add_feature(key: String, text: String, icon_name: String, col: Color) -> vo
 	var b := Button.new()
 	UI.click(b)
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(72, 72)
-	var st := UI.sb(col.darkened(0.35), col.lightened(0.35), 36, 3, 0)
-	st.shadow_color = Color(col, 0.35)
-	st.shadow_size = 8
-	b.add_theme_stylebox_override("normal", st)
-	b.add_theme_stylebox_override("hover", UI.sb(col.darkened(0.2), col.lightened(0.5), 36, 3, 0))
-	b.add_theme_stylebox_override("pressed", UI.sb(col.darkened(0.5), col, 36, 3, 0))
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.custom_minimum_size = Vector2(78, 51)
+	b.theme_type_variation = "TabButton"
 	var v := UI.vbox(0, BoxContainer.ALIGNMENT_CENTER)
 	UI.full_rect(v)
 	b.add_child(v)
-	var ic := UI.icon(icon_name, 34)
+	var ic := UI.icon(icon_name, 22, col.lerp(UI.TEXT, 0.4))
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ic)
-	var l := UI.outline(UI.label(text, 13, UI.TEXT, "game"), 5)
+	var l := UI.label(text, 13, UI.TEXT, "semibold")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
 	b.pressed.connect(func() -> void: game.open_panel(key))
@@ -334,13 +328,13 @@ func _layout() -> void:
 	fleet_panel.visible = not (GameClient.me.get("fleets", []) as Array).is_empty() or not in_base
 	fleet_panel.position = Vector2(s.x - fleet_panel.size.x - 10, top_h + 10)
 	fleet_panel.size = Vector2(280, 0)
-	toggle_btn.position = Vector2(14, s.y - 122)
+	toggle_btn.position = Vector2(14, s.y - toggle_btn.size.y - 12)
 	feature_bar.position = Vector2(10, mission_card.position.y + mission_card.size.y + 12)
 	# Una columna si cabe; si no (pantallas bajas), dos o tres columnas.
 	var room_h: float = toggle_btn.position.y - 4 - feature_bar.position.y
 	var n: int = feature_bar.get_child_count()
 	var cols: int = 1
-	while cols < 3 and (ceili(float(n) / cols) * 80 - 8) > room_h:
+	while cols < 3 and (ceili(float(n) / cols) * 59 - 8) > room_h:
 		cols += 1
 	feature_bar.columns = cols
 	feature_bar.size = feature_bar.get_combined_minimum_size()

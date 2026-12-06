@@ -44,11 +44,16 @@ func _to_disc(tile: Vector2) -> Vector2:
 func _draw() -> void:
 	var c: Vector2 = size / 2.0
 	var r: float = minf(size.x, size.y) / 2.0
-	draw_circle(c, r, Color(0.02, 0.04, 0.1, 0.92))
-	draw_circle(c, r * 0.32, Color(0.35, 0.22, 0.6, 0.18))
-	draw_arc(c, r - 1.0, 0, TAU, 64, Color("2b4a8a"), 2.0, true)
-	for ring: float in [0.33, 0.55, 0.75]:
-		draw_arc(c, r * ring, 0, TAU, 48, Color(0.2, 0.35, 0.7, 0.18), 1.0, true)
+	draw_circle(c, r, Color(UI.BG, 0.96))
+	draw_arc(c, r - 1.0, 0, TAU, 64, UI.BORDER, 1.0, true)
+	for ring: float in [0.30, 0.57, 0.82]:
+		draw_arc(c, r * ring, 0, TAU, 48, Color(UI.CYAN, 0.19), 1.0, true)
+	for i: int in range(36):
+		var dir := Vector2.from_angle(float(i) / 36.0 * TAU)
+		var tick: float = 8.0 if i % 9 == 0 else 4.0
+		draw_line(c + dir * (r - tick), c + dir * (r - 2.0), Color(UI.CYAN, 0.42), 1.0, true)
+	for dir: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
+		draw_line(c - dir * (r - 12.0), c + dir * (r - 12.0), Color(UI.CYAN, 0.13))
 	for t: Dictionary in GameClient.terrain:
 		var p: Vector2 = _to_local(U.v2(t["pos"]))
 		var rr: float = maxf(2.0, float(t["radius"]) / GameClient.map_size * size.x)
@@ -64,7 +69,8 @@ func _draw() -> void:
 	draw_circle(own, 6.0, Color(UI.CYAN, 0.3))
 	draw_circle(own, 3.5, UI.CYAN)
 	var vr := Rect2(_to_local(view_center - view_extent), _to_local(view_extent * 2.0))
-	draw_rect(vr, Color(1, 1, 1, 0.75), false, 1.5)
+	draw_rect(vr, Color(UI.CYAN, 0.14))
+	draw_rect(vr, UI.CYAN, false, 1.0)
 
 
 func _gui_input(event: InputEvent) -> void:

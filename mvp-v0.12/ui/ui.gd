@@ -5,20 +5,20 @@ extends RefCounted
 const U = preload("res://shared/util.gd")
 const Sfx = preload("res://ui/audio.gd")
 
-const BG := Color("060a1a")
-const PANEL := Color("13204a")
-const PANEL_2 := Color("1a2a5e")
-const BORDER := Color("e2ad48")
-const CYAN := Color("3fd0ff")
-const CYAN_DIM := Color("1d7fa8")
-const GOLD := Color("ffc24a")
-const RED := Color("ff4d6d")
-const GREEN := Color("3ddc97")
-const PURPLE := Color("b388ff")
-const TEXT := Color("e6f0ff")
-const TEXT_DIM := Color("8fa3c8")
-const TEXT_MUTED := Color("5b6d94")
-const REL_COLORS: Dictionary = {"own": Color("3fd0ff"), "ally": Color("3ddc97"), "enemy": Color("ff4d6d"), "neutral": Color("ffb347")}
+const BG := Color("080e14")
+const PANEL := Color("0c171f")
+const PANEL_2 := Color("13232d")
+const BORDER := Color("395763")
+const CYAN := Color("6ce8de")
+const CYAN_DIM := Color("397c7d")
+const GOLD := Color("f2b86d")
+const RED := Color("ff667f")
+const GREEN := Color("70dbab")
+const PURPLE := Color("baa3fc")
+const TEXT := Color("edf6f8")
+const TEXT_DIM := Color("a1b6c0")
+const TEXT_MUTED := Color("849ca7")
+const REL_COLORS: Dictionary = {"own": Color("6ce8de"), "ally": Color("70dbab"), "enemy": Color("ff667f"), "neutral": Color("ffb347")}
 
 static var _tex_cache: Dictionary = {}
 static var _fonts: Dictionary = {}
@@ -88,12 +88,10 @@ static func font(kind: String) -> Font:
 			var orb: FontFile = load("res://assets/fonts/Orbitron.ttf")
 			orb.fallbacks = [load("res://assets/fonts/Exo2.ttf")]
 			fv.base_font = orb
-			fv.variation_opentype = {"wght": 800}
+			fv.variation_opentype = {"wght": 650}
 			f = fv
 		"game":
-			var lil: FontFile = load("res://assets/fonts/LilitaOne.ttf")
-			lil.fallbacks = [load("res://assets/fonts/Exo2.ttf")]
-			f = lil
+			f = font("semibold")
 		"bold":
 			var fb := FontVariation.new()
 			fb.base_font = load("res://assets/fonts/Exo2.ttf")
@@ -120,7 +118,7 @@ static func sb(bg: Color, border: Color = Color.TRANSPARENT, radius: int = 12, b
 	s.bg_color = bg
 	s.border_color = border
 	s.set_border_width_all(bw)
-	s.set_corner_radius_all(radius)
+	s.set_corner_radius_all(mini(radius, 4))
 	s.content_margin_left = margin + 2
 	s.content_margin_right = margin + 2
 	s.content_margin_top = margin
@@ -151,30 +149,31 @@ static func build_theme() -> Theme:
 	th.set_color("font_color", "Label", TEXT)
 	th.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.6))
 
-	var panel_sb := sb(Color(PANEL, 0.97), BORDER, 18, 3, 14)
+	var panel_sb := sb(Color(PANEL, 0.97), BORDER, 4, 1, 16)
+	panel_sb.border_width_top = 2
 	panel_sb.shadow_color = Color(0, 0, 0, 0.45)
-	panel_sb.shadow_size = 14
+	panel_sb.shadow_size = 10
 	th.set_stylebox("panel", "PanelContainer", panel_sb)
 	th.set_stylebox("panel", "Panel", panel_sb)
-	_variation(th, "Card", "PanelContainer", sb(PANEL_2, Color("34508f"), 12, 2, 10))
-	_variation(th, "CardHi", "PanelContainer", sb(Color("142347"), CYAN_DIM, 12, 2, 10))
-	_variation(th, "CardGold", "PanelContainer", sb(Color("2a2210"), Color("8a6a1f"), 12, 2, 10))
-	_variation(th, "CardRed", "PanelContainer", sb(Color("2a0f1a"), Color("a3213d"), 12, 2, 10))
-	_variation(th, "Chip", "PanelContainer", sb(Color(0.03, 0.06, 0.14, 1.0), Color("1f3463"), 10, 1, 5))
-	var bar := sb(Color(0.03, 0.05, 0.12, 1.0), Color("1f3463"), 0, 0, 6)
-	bar.border_width_bottom = 2
+	_variation(th, "Card", "PanelContainer", sb(PANEL_2, Color("2c4955"), 4, 1, 10))
+	_variation(th, "CardHi", "PanelContainer", sb(Color("102b32"), CYAN_DIM, 4, 1, 10))
+	_variation(th, "CardGold", "PanelContainer", sb(Color("2a2118"), Color("785637"), 4, 1, 10))
+	_variation(th, "CardRed", "PanelContainer", sb(Color("2a151e"), Color("944255"), 4, 1, 10))
+	_variation(th, "Chip", "PanelContainer", sb(Color(PANEL, 0.94), Color("28424d"), 10, 1, 5))
+	var bar := sb(Color(BG, 0.97), Color("28424d"), 0, 0, 6)
+	bar.border_width_bottom = 1
 	_variation(th, "TopBar", "PanelContainer", bar)
 	_variation(th, "Clear", "PanelContainer", StyleBoxEmpty.new())
 	_variation(th, "Dim", "PanelContainer", sb(Color(0.01, 0.02, 0.05, 0.72), Color.TRANSPARENT, 0, 0, 0))
 
 	# Botones
-	_button_style(th, "Button", Color("3b5bb5"), Color("6f8fe8"), Color("ffffff"))
-	_button_style(th, "PrimaryButton", Color("2b98f0"), Color("8fd2ff"), Color("ffffff"))
-	_button_style(th, "GoldButton", Color("f2a81d"), Color("ffe08a"), Color("ffffff"))
-	_button_style(th, "DangerButton", Color("e23b52"), Color("ff9aa8"), Color("ffffff"))
-	_button_style(th, "GreenButton", Color("43b83a"), Color("a8f09c"), Color("ffffff"))
-	_button_style(th, "GhostButton", Color("26346a"), Color("4a64b0"), Color("dfe8ff"))
-	_button_style(th, "TabButton", Color("1c2a58"), Color("34508f"), Color("c5d3f5"))
+	_button_style(th, "Button", PANEL_2, BORDER, TEXT)
+	_button_style(th, "PrimaryButton", Color("83eee4"), Color("a6fff4"), BG)
+	_button_style(th, "GoldButton", Color("251f18"), Color("876041"), GOLD)
+	_button_style(th, "DangerButton", Color("311822"), Color("984453"), RED)
+	_button_style(th, "GreenButton", Color("122b25"), Color("40755d"), GREEN)
+	_button_style(th, "GhostButton", PANEL, BORDER, TEXT_DIM)
+	_button_style(th, "TabButton", Color(BG, 0.95), Color("28424d"), TEXT)
 	for v: String in ["PrimaryButton", "GoldButton", "DangerButton", "GreenButton", "GhostButton", "TabButton"]:
 		th.set_type_variation(v, "Button")
 	th.set_font("font", "Button", font("game"))
@@ -183,21 +182,21 @@ static func build_theme() -> Theme:
 	th.set_constant("icon_max_width", "Button", 30)
 
 	# Entradas
-	th.set_stylebox("normal", "LineEdit", sb(Color("0a1226"), Color("2b4a8a"), 10, 2, 10))
-	th.set_stylebox("focus", "LineEdit", sb(Color("0a1226"), CYAN, 10, 2, 10))
+	th.set_stylebox("normal", "LineEdit", sb(Color("08141b"), Color("31505e"), 10, 2, 10))
+	th.set_stylebox("focus", "LineEdit", sb(Color("08141b"), CYAN, 10, 2, 10))
 	th.set_color("font_color", "LineEdit", TEXT)
 	th.set_color("font_placeholder_color", "LineEdit", TEXT_MUTED)
 	th.set_color("caret_color", "LineEdit", CYAN)
 	th.set_font_size("font_size", "LineEdit", 20)
 
 	# Barras
-	th.set_stylebox("background", "ProgressBar", sb(Color("0a1022"), Color("1f3463"), 6, 1, 0))
+	th.set_stylebox("background", "ProgressBar", sb(Color("09141b"), Color("28424d"), 6, 1, 0))
 	th.set_stylebox("fill", "ProgressBar", sb(CYAN, Color.TRANSPARENT, 6, 0, 0))
 	th.set_color("font_color", "ProgressBar", Color.WHITE)
 	th.set_font_size("font_size", "ProgressBar", 13)
 
 	# Slider táctil
-	var slider_bg := sb(Color("0a1022"), Color("1f3463"), 6, 1, 0)
+	var slider_bg := sb(Color("09141b"), Color("28424d"), 6, 1, 0)
 	slider_bg.content_margin_top = 5
 	slider_bg.content_margin_bottom = 5
 	th.set_stylebox("slider", "HSlider", slider_bg)
@@ -227,38 +226,23 @@ static func _variation(th: Theme, name: String, base: String, style: StyleBox) -
 
 
 static func _button_style(th: Theme, type: String, bg: Color, border: Color, fg: Color) -> void:
-	# Botón "chunky" con bisel: borde inferior grueso y oscuro, superior claro.
-	var bottom: Color = bg.darkened(0.45)
-	var n := sb(bg, bottom, 14, 2, 10)
-	n.border_width_bottom = 6
-	n.border_color = bottom
-	n.shadow_color = Color(0, 0, 0, 0.4)
-	n.shadow_size = 5
-	n.shadow_offset = Vector2(0, 3)
-	n.content_margin_bottom = 12
-	var h := n.duplicate() as StyleBoxFlat
-	h.bg_color = bg.lightened(0.12)
-	var p := sb(bg.darkened(0.12), bottom, 14, 2, 10)
-	p.border_width_bottom = 2
-	p.content_margin_top = 14
-	p.content_margin_bottom = 8
-	var d := sb(Color(0.25, 0.28, 0.38, 0.85), Color(0.15, 0.17, 0.24, 0.9), 14, 2, 10)
-	d.border_width_bottom = 5
-	d.content_margin_bottom = 11
-	th.set_stylebox("normal", type, n)
-	th.set_stylebox("hover", type, h)
-	th.set_stylebox("pressed", type, p)
-	th.set_stylebox("hover_pressed", type, p)
-	th.set_stylebox("disabled", type, d)
-	th.set_stylebox("focus", type, StyleBoxEmpty.new())
-	for k: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-		th.set_color(k, type, fg)
-	th.set_color("font_disabled_color", type, Color(0.7, 0.73, 0.82, 0.85))
-	th.set_color("font_outline_color", type, Color(0.04, 0.05, 0.12, 0.85) if fg.get_luminance() > 0.5 else Color(1, 1, 1, 0.0))
-	th.set_constant("outline_size", type, 6 if fg.get_luminance() > 0.5 else 0)
-	for k2: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
-		th.set_color(k2, type, fg)
-	th.set_color("icon_disabled_color", type, Color(0.6, 0.64, 0.72, 0.6))
+	var normal := sb(bg, border, 3, 1, 8)
+	var hover := sb(bg.lerp(fg, 0.12), fg.lerp(border, 0.35), 3, 1, 8)
+	var pressed := sb(bg.lerp(fg, 0.24), fg.lerp(border, 0.5), 3, 1, 8)
+	pressed.border_width_bottom = 2
+	th.set_stylebox("normal", type, normal)
+	th.set_stylebox("hover", type, hover)
+	th.set_stylebox("pressed", type, pressed)
+	th.set_stylebox("hover_pressed", type, pressed)
+	th.set_stylebox("disabled", type, sb(BG, Color("253640"), 3, 1, 8))
+	th.set_stylebox("focus", type, sb(Color.TRANSPARENT, CYAN, 3, 2, 0))
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		th.set_color(state, type, fg)
+	th.set_color("font_disabled_color", type, TEXT_MUTED)
+	th.set_constant("outline_size", type, 0)
+	for state: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
+		th.set_color(state, type, fg)
+	th.set_color("icon_disabled_color", type, TEXT_MUTED)
 
 
 static func _circle_tex(size: int, fill: Color, ring: Color) -> Texture2D:
@@ -294,7 +278,7 @@ static func label(text: String, size: int = 18, color: Color = TEXT, kind: Strin
 
 static func title(text: String, size: int = 24, color: Color = TEXT) -> Label:
 	var l := label(text, size + 2, color, "game")
-	return outline(l, 7)
+	return l
 
 
 static func wrap(l: Label, min_width: float = 0.0) -> Label:
@@ -474,10 +458,10 @@ static func troop_chip(key: String, qty: int, size: int = 30, color: Color = TEX
 	return h
 
 
-static func separator(color: Color = Color("1f3463")) -> ColorRect:
+static func separator(color: Color = Color("28424d")) -> ColorRect:
 	var c := ColorRect.new()
 	c.color = color
-	c.custom_minimum_size = Vector2(0, 2)
+	c.custom_minimum_size = Vector2(0, 1)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return c
 

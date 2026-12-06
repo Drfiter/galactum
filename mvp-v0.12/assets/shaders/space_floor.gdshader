@@ -5,7 +5,7 @@ render_mode unshaded, cull_disabled, depth_draw_opaque;
 
 uniform float map_tiles = 600.0;
 uniform float grid_alpha = 1.0;
-uniform vec4 deep : source_color = vec4(0.02, 0.035, 0.11, 1.0);
+uniform vec4 deep : source_color = vec4(0.025, 0.052, 0.068, 1.0);
 uniform vec4 neb_a : source_color = vec4(0.30, 0.12, 0.55, 1.0);
 uniform vec4 neb_b : source_color = vec4(0.05, 0.32, 0.55, 1.0);
 
@@ -46,8 +46,8 @@ void fragment() {
 	float l1 = 1.0 - smoothstep(0.0, 0.035, min(g1.x, g1.y));
 	float r = length(t - vec2(map_tiles * 0.5)) / (map_tiles * 0.5 - 6.0);
 	float inside = 1.0 - smoothstep(0.985, 1.0, r);
-	col += vec3(0.20, 0.45, 0.95) * (l10 * 0.22 + l1 * 0.06) * inside * grid_alpha;
-	col += vec3(0.30, 0.65, 1.0) * exp(-pow((r - 1.0) * 70.0, 2.0)) * 0.8;
+	col += vec3(0.21, 0.57, 0.62) * (l10 * 0.17 + l1 * 0.035) * inside * grid_alpha;
+	col += vec3(0.34, 0.75, 0.75) * exp(-pow((r - 1.0) * 70.0, 2.0)) * 0.8;
 	col += vec3(0.45, 0.25, 0.8) * exp(-r * r * 10.0) * 0.25;
 	col *= mix(0.35, 1.0, inside);
 	ALBEDO = col;
