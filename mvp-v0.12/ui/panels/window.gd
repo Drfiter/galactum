@@ -20,27 +20,60 @@ var live_refresh: float = 0.0   # >0: reconstruye cada N s mientras está abiert
 func open(game_node: Node, p_args: Dictionary = {}) -> void:
 	game = game_node
 	args = p_args
-	var root := UI.vbox(10)
+	theme_type_variation = "GameWindow"
+	var root := UI.vbox(12)
 	add_child(root)
+	# Banda de título: icono en placa, título técnico (Orbitron) y cierre.
+	var band := UI.panel("WindowHeader")
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(band)
 	header = UI.hbox(12)
-	root.add_child(header)
+	band.add_child(header)
 	var icon_name: String = window_icon()
 	if not icon_name.is_empty():
-		header.add_child(UI.icon(icon_name, 34, UI.CYAN))
-	title_label = UI.title(window_title(), 22, UI.TEXT)
+		var plate := PanelContainer.new()
+		var ps := UI.sb(Color(UI.CYAN, 0.1), Color(UI.CYAN, 0.45), UI.CUT_S, 1, 4)
+		plate.add_theme_stylebox_override("panel", ps)
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		plate.add_child(UI.icon(icon_name, 28, UI.CYAN))
+		header.add_child(plate)
+	title_label = UI.label(window_title(), 21, UI.TEXT, "title")
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title_label.clip_text = true
 	header.add_child(title_label)
 	extra_header(header)
-	var close := UI.icon_button("ui_close", 48, "GhostButton")
+	var close := UI.icon_button("ui_close", 44, "GhostButton")
 	close.pressed.connect(close_window)
 	header.add_child(close)
-	root.add_child(UI.separator(UI.CYAN_DIM))
 	body = UI.vbox(10)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(body)
 	GameClient.player_updated.connect(_on_player_updated)
 	build()
+
+
+## Detalles técnicos de la ventana, dibujados una sola vez (sin nodos extra):
+## dos marcas en las esquinas cortadas y una línea de luz sobre el título.
+func _draw() -> void:
+	var s: Vector2 = size
+	var c: Color = Color(UI.CYAN, 0.85)
+	var cut: float = 14.0
+	# Esquina superior izquierda: el corte diagonal resaltado.
+	draw_line(Vector2(0, cut + 10), Vector2(0, cut), c, 2.0)
+	draw_line(Vector2(0, cut), Vector2(cut, 0), c, 2.0)
+	draw_line(Vector2(cut, 0), Vector2(cut + 64, 0), c, 2.0)
+	# Esquina inferior derecha.
+	var b := Color(UI.CYAN, 0.5)
+	draw_line(Vector2(s.x, s.y - cut - 10), Vector2(s.x, s.y - cut), b, 2.0)
+	draw_line(Vector2(s.x, s.y - cut), Vector2(s.x - cut, s.y), b, 2.0)
+	draw_line(Vector2(s.x - cut, s.y), Vector2(s.x - cut - 40, s.y), b, 2.0)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		queue_redraw()
 
 
 func window_title() -> String:

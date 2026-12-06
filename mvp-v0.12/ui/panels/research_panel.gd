@@ -48,7 +48,7 @@ func build() -> void:
 		if not by_branch.has(br):
 			by_branch[br] = []
 		(by_branch[br] as Array).append(t)
-	var colors: Array = [Color("ff6680"), Color("ffb347"), Color("5ce08a"), Color("4fa8ff"), Color("c77dff")]
+	var colors: Array = [UI.RED, UI.AMBER, UI.GREEN, UI.CYAN, UI.PURPLE]
 	var i: int = 0
 	for br: String in Catalog.research.get("branches", by_branch.keys()):
 		var col := UI.panel("Card")
@@ -57,7 +57,9 @@ func build() -> void:
 		var v := UI.vbox(6)
 		col.add_child(v)
 		v.add_child(UI.label(U.t(br), 17, colors[i % colors.size()], "bold"))
-		var list: Array = by_branch.get(br, [])
+		# Las tecnologías traen la rama ya traducida (Catalog localiza "branch")
+		# y la lista de ramas no: se busca por ambos nombres.
+		var list: Array = by_branch.get(br, by_branch.get(U.t(br), []))
 		list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("tier", 0)) < int(b.get("tier", 0)))
 		for t: Dictionary in list:
 			v.add_child(_tech_card(t, lab, colors[i % colors.size()]))
@@ -95,7 +97,7 @@ func _tech_card(t: Dictionary, lab: int, col: Color) -> Control:
 	else:
 		var cost: Dictionary = Catalog.tech_cost(tid, cur + 1)
 		var h := UI.hbox(4)
-		var b := UI.button(U.t("Investigar"), "PrimaryButton", "", Vector2(0, 34))
+		var b := UI.button(U.t("Investigar"), "GoldButton", "", Vector2(0, 34))
 		b.add_theme_font_size_override("font_size", 13)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.name = "Research_" + tid

@@ -32,7 +32,7 @@ func _audio_card() -> Control:
 		var key: String = spec[0]
 		var label: String = spec[1]
 		var on: bool = audio.music_enabled if key == "music" else audio.sfx_enabled
-		var b := UI.button("%s: %s" % [label, U.t("Sí") if on else U.t("No")], "PrimaryButton" if on else "TabButton", "", Vector2(150, 46))
+		var b := UI.button("%s: %s" % [label, U.t("Sí") if on else U.t("No")], "TabActive" if on else "TabButton", "", Vector2(150, 46))
 		b.name = "Audio_" + key
 		b.pressed.connect(func() -> void:
 			var now_on: bool = not (audio.music_enabled if key == "music" else audio.sfx_enabled)
@@ -41,8 +41,29 @@ func _audio_card() -> Control:
 			else:
 				audio.set_sfx_enabled(now_on)
 			b.text = "%s: %s" % [label, U.t("Sí") if now_on else U.t("No")]
-			b.theme_type_variation = "PrimaryButton" if now_on else "TabButton")
+			b.theme_type_variation = "TabActive" if now_on else "TabButton")
 		row.add_child(b)
+	return card
+
+
+## Accesibilidad: animaciones completas o reducidas (se guarda en settings.cfg).
+func _motion_card() -> Control:
+	var card := UI.panel("Card")
+	var v := UI.vbox(6)
+	card.add_child(v)
+	var head := UI.hbox(8)
+	head.add_child(UI.icon("ui_settings", 22, UI.CYAN))
+	head.add_child(UI.label(U.t("Interfaz"), 15, UI.CYAN, "bold"))
+	v.add_child(head)
+	var on: bool = not UI.Motion.reduced
+	var b := UI.button(U.t("Animaciones: %s") % (U.t("Completas") if on else U.t("Reducidas")), "TabActive" if on else "TabButton", "", Vector2(0, 46))
+	b.name = "MotionToggle"
+	b.pressed.connect(func() -> void:
+		var now_on: bool = UI.Motion.reduced
+		UI.Motion.set_reduced(not now_on)
+		b.text = U.t("Animaciones: %s") % (U.t("Completas") if now_on else U.t("Reducidas"))
+		b.theme_type_variation = "TabActive" if now_on else "TabButton")
+	v.add_child(b)
 	return card
 
 
@@ -52,7 +73,11 @@ func build() -> void:
 	body.add_child(row)
 	var left := UI.vbox(10)
 	left.custom_minimum_size.x = 360
-	row.add_child(left)
+	# Columna con desplazamiento: en pantallas bajas nada queda cortado.
+	var ls: ScrollContainer = scroll_body(left)
+	ls.size_flags_horizontal = Control.SIZE_FILL
+	ls.custom_minimum_size.x = 372
+	row.add_child(ls)
 	var me: Dictionary = GameClient.me
 	var prof := UI.panel("CardHi")
 	var ph := UI.hbox(12)
@@ -81,13 +106,14 @@ func build() -> void:
 	lv.add_child(lh)
 	var lb := UI.hbox(8)
 	for loc: Array in I18n.LOCALES:
-		var b := UI.button(str(loc[1]), "PrimaryButton" if I18n.current() == loc[0] else "TabButton", "", Vector2(150, 46))
+		var b := UI.button(str(loc[1]), "TabActive" if I18n.current() == loc[0] else "TabButton", "", Vector2(150, 46))
 		var code: String = loc[0]
 		b.pressed.connect(func() -> void: game.change_language(code))
 		lb.add_child(b)
 	lv.add_child(lb)
 	left.add_child(lang)
 	left.add_child(_audio_card())
+	left.add_child(_motion_card())
 	left.add_child(UI.spacer())
 	var raid := UI.button(U.t("Demo: provocar incursión enemiga"), "DangerButton", "ui_warning", Vector2(0, 52))
 	raid.pressed.connect(func() -> void:

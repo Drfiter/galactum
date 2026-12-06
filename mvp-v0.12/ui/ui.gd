@@ -5,20 +5,37 @@ extends RefCounted
 const U = preload("res://shared/util.gd")
 const Sfx = preload("res://ui/audio.gd")
 
-const BG := Color("080e14")
-const PANEL := Color("0c171f")
-const PANEL_2 := Color("13232d")
-const BORDER := Color("395763")
-const CYAN := Color("6ce8de")
-const CYAN_DIM := Color("397c7d")
-const GOLD := Color("f2b86d")
-const RED := Color("ff667f")
-const GREEN := Color("70dbab")
-const PURPLE := Color("baa3fc")
-const TEXT := Color("edf6f8")
-const TEXT_DIM := Color("a1b6c0")
-const TEXT_MUTED := Color("849ca7")
-const REL_COLORS: Dictionary = {"own": Color("6ce8de"), "ally": Color("70dbab"), "enemy": Color("ff667f"), "neutral": Color("ffb347")}
+const Motion = preload("res://ui/motion.gd")
+
+# ---- Tokens del sistema de diseño (docs/UI_SISTEMA_DISENO.md). Cada color
+# tiene un significado fijo: cian = interactivo, dorado = mejora/recompensa,
+# verde = positivo, rojo = peligro, violeta = excepcional.
+const BG := Color("060b14")
+const PANEL := Color("0b1424")
+const PANEL_2 := Color("111d31")
+const LINE := Color("1e3049")
+const BORDER := Color("2c4566")
+const CYAN := Color("55dcff")
+const CYAN_DIM := Color("2c6f8f")
+const ELECTRIC := Color("2f80ff")
+const GOLD := Color("ffc04d")
+const AMBER := Color("ff9e3d")
+const RED := Color("ff5c72")
+const GREEN := Color("4fe3a1")
+const PURPLE := Color("a884ff")
+const TEXT := Color("eaf3ff")
+const TEXT_DIM := Color("a3b7d0")
+const TEXT_MUTED := Color("7186a3")
+const REL_COLORS: Dictionary = {"own": Color("55dcff"), "ally": Color("4fe3a1"), "enemy": Color("ff5c72"), "neutral": Color("ffb347")}
+
+const CUT: int = 10        # chaflán de ventanas y tarjetas
+const CUT_S: int = 5       # chaflán de botones y chips
+const SP_XS: int = 4
+const SP_S: int = 8
+const SP_M: int = 12
+const SP_L: int = 16
+const SP_XL: int = 24
+const MIN_FONT: int = 13   # ningún texto por debajo (legible en teléfono)
 
 static var _tex_cache: Dictionary = {}
 static var _fonts: Dictionary = {}
@@ -113,17 +130,38 @@ static func font(kind: String) -> Font:
 
 # ---------------------------------------------------------------- tema
 
+## StyleBox de Galactum: esquinas superior-izquierda e inferior-derecha
+## cortadas en diagonal (chaflán) según `radius`; las otras dos casi rectas.
 static func sb(bg: Color, border: Color = Color.TRANSPARENT, radius: int = 12, bw: int = 0, margin: float = 10.0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
 	s.border_color = border
 	s.set_border_width_all(bw)
-	s.set_corner_radius_all(mini(radius, 4))
+	chamfer(s, clampi(radius, 0, 14))
 	s.content_margin_left = margin + 2
 	s.content_margin_right = margin + 2
 	s.content_margin_top = margin
 	s.content_margin_bottom = margin
 	s.anti_aliasing = true
+	return s
+
+
+static func chamfer(s: StyleBoxFlat, cut: int) -> StyleBoxFlat:
+	s.corner_detail = 1
+	var small: int = mini(cut, 2)
+	s.corner_radius_top_left = cut
+	s.corner_radius_bottom_right = cut
+	s.corner_radius_top_right = small
+	s.corner_radius_bottom_left = small
+	return s
+
+
+## Tarjeta con acento en el borde superior (estado o significado).
+static func accent_sb(bg: Color, border: Color, accent: Color, cut: int = CUT, margin: float = 10.0) -> StyleBoxFlat:
+	# StyleBoxFlat tiene un solo color de borde: el acento se mezcla en todo el
+	# borde y el superior es más grueso, así se lee como una línea luminosa.
+	var s := sb(bg, border.lerp(accent, 0.55), cut, 1, margin)
+	s.border_width_top = 2
 	return s
 
 
@@ -136,6 +174,7 @@ static func apply_global_theme() -> void:
 	if _theme_applied:
 		return
 	_theme_applied = true
+	Motion.load_settings()
 	var th: Theme = build_theme()
 	ThemeDB.get_default_theme().merge_with(th)
 	ThemeDB.get_default_theme().default_font = th.default_font
@@ -149,72 +188,108 @@ static func build_theme() -> Theme:
 	th.set_color("font_color", "Label", TEXT)
 	th.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.6))
 
-	var panel_sb := sb(Color(PANEL, 0.97), BORDER, 4, 1, 16)
-	panel_sb.border_width_top = 2
-	panel_sb.shadow_color = Color(0, 0, 0, 0.45)
-	panel_sb.shadow_size = 10
+	# Superficies. Máximo dos niveles de caja (ventana > tarjeta).
+	var panel_sb := sb(Color(PANEL, 0.97), BORDER, CUT, 1, 16)
+	panel_sb.shadow_color = Color(0, 0, 0, 0.5)
+	panel_sb.shadow_size = 14
 	th.set_stylebox("panel", "PanelContainer", panel_sb)
 	th.set_stylebox("panel", "Panel", panel_sb)
-	_variation(th, "Card", "PanelContainer", sb(PANEL_2, Color("2c4955"), 4, 1, 10))
-	_variation(th, "CardHi", "PanelContainer", sb(Color("102b32"), CYAN_DIM, 4, 1, 10))
-	_variation(th, "CardGold", "PanelContainer", sb(Color("2a2118"), Color("785637"), 4, 1, 10))
-	_variation(th, "CardRed", "PanelContainer", sb(Color("2a151e"), Color("944255"), 4, 1, 10))
-	_variation(th, "Chip", "PanelContainer", sb(Color(PANEL, 0.94), Color("28424d"), 10, 1, 5))
-	var bar := sb(Color(BG, 0.97), Color("28424d"), 0, 0, 6)
+	var win := sb(Color(PANEL, 0.985), BORDER, 14, 1, 18)
+	win.border_width_top = 2
+	win.border_color = BORDER.lerp(CYAN, 0.35)
+	win.shadow_color = Color(0, 0, 0, 0.6)
+	win.shadow_size = 22
+	win.content_margin_top = 14
+	_variation(th, "GameWindow", "PanelContainer", win)
+	var wh := sb(Color("070e1b"), Color.TRANSPARENT, 8, 0, 8)
+	wh.border_width_bottom = 1
+	wh.border_color = Color(CYAN, 0.35)
+	wh.content_margin_left = 12
+	wh.content_margin_top = 6
+	wh.content_margin_bottom = 6
+	_variation(th, "WindowHeader", "PanelContainer", wh)
+	_variation(th, "Card", "PanelContainer", sb(PANEL_2, LINE, CUT, 1, 10))
+	_variation(th, "CardHi", "PanelContainer", accent_sb(Color("0e2238"), LINE, CYAN))
+	_variation(th, "CardGold", "PanelContainer", accent_sb(Color("221a0f"), Color("4a3a22"), GOLD))
+	_variation(th, "CardRed", "PanelContainer", accent_sb(Color("2a0f18"), Color("5a2232"), RED))
+	_variation(th, "CardViolet", "PanelContainer", accent_sb(Color("1a1430"), Color("3a2e5e"), PURPLE))
+	_variation(th, "Chip", "PanelContainer", sb(Color(PANEL, 0.9), LINE, CUT_S, 1, 5))
+	var hud_card := sb(Color(BG, 0.82), LINE, CUT, 1, 8)
+	hud_card.border_width_left = 2
+	hud_card.border_color = LINE.lerp(CYAN, 0.25)
+	_variation(th, "HudCard", "PanelContainer", hud_card)
+	var bar := sb(Color(BG, 0.9), Color.TRANSPARENT, 0, 0, 6)
 	bar.border_width_bottom = 1
+	bar.border_color = Color(CYAN, 0.22)
+	bar.set_corner_radius_all(0)
 	_variation(th, "TopBar", "PanelContainer", bar)
+	var dock := sb(Color(BG, 0.9), Color(CYAN, 0.22), CUT, 1, 4)
+	dock.content_margin_left = 6
+	dock.content_margin_right = 6
+	dock.shadow_color = Color(0, 0, 0, 0.45)
+	dock.shadow_size = 10
+	_variation(th, "Dock", "PanelContainer", dock)
 	_variation(th, "Clear", "PanelContainer", StyleBoxEmpty.new())
-	_variation(th, "Dim", "PanelContainer", sb(Color(0.01, 0.02, 0.05, 0.72), Color.TRANSPARENT, 0, 0, 0))
+	_variation(th, "Dim", "PanelContainer", sb(Color(0.0, 0.01, 0.04, 0.74), Color.TRANSPARENT, 0, 0, 0))
 
-	# Botones
-	_button_style(th, "Button", PANEL_2, BORDER, TEXT)
-	_button_style(th, "PrimaryButton", Color("83eee4"), Color("a6fff4"), BG)
-	_button_style(th, "GoldButton", Color("251f18"), Color("876041"), GOLD)
-	_button_style(th, "DangerButton", Color("311822"), Color("984453"), RED)
-	_button_style(th, "GreenButton", Color("122b25"), Color("40755d"), GREEN)
-	_button_style(th, "GhostButton", PANEL, BORDER, TEXT_DIM)
-	_button_style(th, "TabButton", Color(BG, 0.95), Color("28424d"), TEXT)
-	for v: String in ["PrimaryButton", "GoldButton", "DangerButton", "GreenButton", "GhostButton", "TabButton"]:
+	# Botones: rellenos = acción dominante (cian navega/confirma, dorado gasta,
+	# mejora o reclama); tonales = secundarias o peligrosas.
+	_button_style(th, "Button", Color("13223a"), BORDER, TEXT)
+	_button_style(th, "PrimaryButton", CYAN, Color("a8eeff"), Color("041120"), ELECTRIC)
+	_button_style(th, "GoldButton", GOLD, Color("ffe1a1"), Color("1c1204"), AMBER)
+	_button_style(th, "DangerButton", Color("2c111a"), Color("7a2b3c"), RED)
+	_button_style(th, "GreenButton", Color("0e2a22"), Color("2c6b52"), GREEN)
+	_button_style(th, "GhostButton", Color(PANEL, 0.6), LINE, TEXT_DIM)
+	_button_style(th, "TabButton", Color("0a1323"), LINE, TEXT_DIM)
+	_nav_button_style(th)
+	_tab_active_style(th)
+	for v: String in ["PrimaryButton", "GoldButton", "DangerButton", "GreenButton", "GhostButton", "TabButton", "TabActive", "NavButton"]:
 		th.set_type_variation(v, "Button")
 	th.set_font("font", "Button", font("game"))
-	th.set_font_size("font_size", "Button", 20)
+	th.set_font_size("font_size", "Button", 19)
 	th.set_constant("h_separation", "Button", 8)
 	th.set_constant("icon_max_width", "Button", 30)
 
 	# Entradas
-	th.set_stylebox("normal", "LineEdit", sb(Color("08141b"), Color("31505e"), 10, 2, 10))
-	th.set_stylebox("focus", "LineEdit", sb(Color("08141b"), CYAN, 10, 2, 10))
+	th.set_stylebox("normal", "LineEdit", sb(Color("070f1c"), BORDER, CUT_S, 2, 10))
+	th.set_stylebox("focus", "LineEdit", sb(Color("070f1c"), CYAN, CUT_S, 2, 10))
 	th.set_color("font_color", "LineEdit", TEXT)
 	th.set_color("font_placeholder_color", "LineEdit", TEXT_MUTED)
 	th.set_color("caret_color", "LineEdit", CYAN)
+	th.set_color("selection_color", "LineEdit", Color(ELECTRIC, 0.45))
 	th.set_font_size("font_size", "LineEdit", 20)
+	th.set_stylebox("normal", "TextEdit", sb(Color("070f1c"), BORDER, CUT_S, 1, 8))
+	th.set_stylebox("focus", "TextEdit", sb(Color("070f1c"), CYAN, CUT_S, 1, 8))
 
-	# Barras
-	th.set_stylebox("background", "ProgressBar", sb(Color("09141b"), Color("28424d"), 6, 1, 0))
-	th.set_stylebox("fill", "ProgressBar", sb(CYAN, Color.TRANSPARENT, 6, 0, 0))
+	# Barras de progreso: fondo hundido y relleno con chaflán.
+	th.set_stylebox("background", "ProgressBar", sb(Color("060c17"), LINE, 3, 1, 0))
+	th.set_stylebox("fill", "ProgressBar", sb(CYAN, Color.TRANSPARENT, 3, 0, 0))
 	th.set_color("font_color", "ProgressBar", Color.WHITE)
 	th.set_font_size("font_size", "ProgressBar", 13)
 
 	# Slider táctil
-	var slider_bg := sb(Color("09141b"), Color("28424d"), 6, 1, 0)
+	var slider_bg := sb(Color("060c17"), LINE, 3, 1, 0)
 	slider_bg.content_margin_top = 5
 	slider_bg.content_margin_bottom = 5
 	th.set_stylebox("slider", "HSlider", slider_bg)
-	th.set_stylebox("grabber_area", "HSlider", sb(CYAN_DIM, Color.TRANSPARENT, 6, 0, 0))
-	th.set_stylebox("grabber_area_highlight", "HSlider", sb(CYAN, Color.TRANSPARENT, 6, 0, 0))
+	th.set_stylebox("grabber_area", "HSlider", sb(CYAN_DIM, Color.TRANSPARENT, 3, 0, 0))
+	th.set_stylebox("grabber_area_highlight", "HSlider", sb(CYAN, Color.TRANSPARENT, 3, 0, 0))
 	th.set_icon("grabber", "HSlider", _circle_tex(26, Color.WHITE, CYAN))
 	th.set_icon("grabber_highlight", "HSlider", _circle_tex(28, Color.WHITE, CYAN))
 
 	# Scroll fino
-	var sbar := sb(Color(1, 1, 1, 0.04), Color.TRANSPARENT, 4, 0, 0)
-	var sgrab := sb(Color(CYAN, 0.35), Color.TRANSPARENT, 4, 0, 0)
+	var sbar := sb(Color(1, 1, 1, 0.04), Color.TRANSPARENT, 2, 0, 0)
+	var sgrab := sb(Color(CYAN, 0.35), Color.TRANSPARENT, 2, 0, 0)
 	for t: String in ["VScrollBar", "HScrollBar"]:
 		th.set_stylebox("scroll", t, sbar)
 		th.set_stylebox("grabber", t, sgrab)
-		th.set_stylebox("grabber_highlight", t, sb(Color(CYAN, 0.6), Color.TRANSPARENT, 4, 0, 0))
-		th.set_stylebox("grabber_pressed", t, sb(CYAN, Color.TRANSPARENT, 4, 0, 0))
+		th.set_stylebox("grabber_highlight", t, sb(Color(CYAN, 0.6), Color.TRANSPARENT, 2, 0, 0))
+		th.set_stylebox("grabber_pressed", t, sb(CYAN, Color.TRANSPARENT, 2, 0, 0))
 
-	th.set_stylebox("panel", "TooltipPanel", sb(PANEL, BORDER, 8, 1, 8))
+	var tip := sb(Color("08101e"), Color(CYAN, 0.45), CUT_S, 1, 8)
+	th.set_stylebox("panel", "TooltipPanel", tip)
+	th.set_color("font_color", "TooltipLabel", TEXT)
+	th.set_font_size("font_size", "TooltipLabel", 15)
 	th.set_stylebox("normal", "RichTextLabel", StyleBoxEmpty.new())
 	th.set_color("default_color", "RichTextLabel", TEXT)
 	return th
@@ -225,17 +300,37 @@ static func _variation(th: Theme, name: String, base: String, style: StyleBox) -
 	th.set_stylebox("panel", name, style)
 
 
-static func _button_style(th: Theme, type: String, bg: Color, border: Color, fg: Color) -> void:
-	var normal := sb(bg, border, 3, 1, 8)
-	var hover := sb(bg.lerp(fg, 0.12), fg.lerp(border, 0.35), 3, 1, 8)
-	var pressed := sb(bg.lerp(fg, 0.24), fg.lerp(border, 0.5), 3, 1, 8)
-	pressed.border_width_bottom = 2
+## Estilos de un botón. `press` es el color del estado presionado en los
+## botones rellenos (si no se da, se oscurece el fondo). Presionado: el
+## contenido baja 2 px (sensación física) sin mover el botón.
+static func _button_style(th: Theme, type: String, bg: Color, border: Color, fg: Color, press: Color = Color.TRANSPARENT) -> void:
+	var filled: bool = bg.get_luminance() > 0.4
+	var normal := sb(bg, border, CUT_S, 1, 8)
+	normal.border_width_bottom = 2
+	normal.border_color = border
+	var hover: StyleBoxFlat
+	var pressed: StyleBoxFlat
+	if filled:
+		hover = sb(bg.lightened(0.14), border.lightened(0.2), CUT_S, 1, 8)
+		hover.border_width_bottom = 2
+		hover.shadow_color = Color(bg, 0.35)
+		hover.shadow_size = 8
+		var pc: Color = press if press.a > 0.0 else bg.darkened(0.2)
+		pressed = sb(bg.lerp(pc, 0.45), border, CUT_S, 1, 8)
+	else:
+		var accent: Color = fg if fg != TEXT and fg != TEXT_DIM else CYAN
+		hover = sb(bg.lerp(accent, 0.1), border.lerp(accent, 0.6), CUT_S, 1, 8)
+		hover.border_width_bottom = 2
+		pressed = sb(bg.lerp(accent, 0.2), accent, CUT_S, 1, 8)
+	pressed.content_margin_top += 2
+	pressed.content_margin_bottom -= 2
 	th.set_stylebox("normal", type, normal)
 	th.set_stylebox("hover", type, hover)
 	th.set_stylebox("pressed", type, pressed)
 	th.set_stylebox("hover_pressed", type, pressed)
-	th.set_stylebox("disabled", type, sb(BG, Color("253640"), 3, 1, 8))
-	th.set_stylebox("focus", type, sb(Color.TRANSPARENT, CYAN, 3, 2, 0))
+	var dis := sb(Color("0a111d"), Color("1a2638"), CUT_S, 1, 8)
+	th.set_stylebox("disabled", type, dis)
+	th.set_stylebox("focus", type, sb(Color.TRANSPARENT, CYAN, CUT_S, 2, 0))
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		th.set_color(state, type, fg)
 	th.set_color("font_disabled_color", type, TEXT_MUTED)
@@ -243,6 +338,54 @@ static func _button_style(th: Theme, type: String, bg: Color, border: Color, fg:
 	for state: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
 		th.set_color(state, type, fg)
 	th.set_color("icon_disabled_color", type, TEXT_MUTED)
+
+
+## Pestaña o elemento seleccionado: placa azul con borde y base cian. No es
+## un botón de acción (no usa relleno), así no compite con el botón principal
+## y el texto de las fichas con varias líneas sigue siendo legible.
+static func _tab_active_style(th: Theme) -> void:
+	var t: String = "TabActive"
+	var n := sb(Color("0f2c48"), CYAN, CUT_S, 1, 8)
+	n.border_width_bottom = 3
+	var h := sb(Color("133657"), CYAN, CUT_S, 1, 8)
+	h.border_width_bottom = 3
+	var p := sb(Color("0c2238"), CYAN, CUT_S, 1, 8)
+	p.border_width_bottom = 3
+	p.content_margin_top += 2
+	p.content_margin_bottom -= 2
+	th.set_stylebox("normal", t, n)
+	th.set_stylebox("hover", t, h)
+	th.set_stylebox("pressed", t, p)
+	th.set_stylebox("hover_pressed", t, p)
+	th.set_stylebox("disabled", t, n)
+	th.set_stylebox("focus", t, StyleBoxEmpty.new())
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		th.set_color(state, t, TEXT)
+	for state: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
+		th.set_color(state, t, CYAN)
+
+
+## Botón de la barra de navegación y de los accesos: sin caja en reposo (la
+## barra ya es la caja), resaltado cian al pasar y al pulsar.
+static func _nav_button_style(th: Theme) -> void:
+	var t: String = "NavButton"
+	var normal := StyleBoxEmpty.new()
+	normal.content_margin_left = 6
+	normal.content_margin_right = 6
+	var hover := sb(Color(CYAN, 0.08), Color.TRANSPARENT, CUT_S, 0, 6)
+	hover.border_width_bottom = 2
+	hover.border_color = Color(CYAN, 0.7)
+	var pressed := sb(Color(CYAN, 0.16), Color.TRANSPARENT, CUT_S, 0, 6)
+	pressed.border_width_bottom = 2
+	pressed.border_color = CYAN
+	th.set_stylebox("normal", t, normal)
+	th.set_stylebox("hover", t, hover)
+	th.set_stylebox("pressed", t, pressed)
+	th.set_stylebox("hover_pressed", t, pressed)
+	th.set_stylebox("disabled", t, normal)
+	th.set_stylebox("focus", t, StyleBoxEmpty.new())
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		th.set_color(state, t, TEXT_DIM)
 
 
 static func _circle_tex(size: int, fill: Color, ring: Color) -> Texture2D:
@@ -268,7 +411,7 @@ static func _circle_tex(size: int, fill: Color, ring: Color) -> Texture2D:
 static func label(text: String, size: int = 18, color: Color = TEXT, kind: String = "regular") -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", maxi(size, MIN_FONT))
 	l.add_theme_color_override("font_color", color)
 	if kind != "regular":
 		l.add_theme_font_override("font", font(kind))
@@ -327,12 +470,14 @@ static func button(text: String, variation: String = "", icon_name: String = "",
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_filter = Control.MOUSE_FILTER_STOP
 	b.pressed.connect(_click_sound)
+	Motion.press(b)
 	return b
 
 
-## Da el sonido de pulsación a un botón creado a mano (Button.new()).
+## Da el sonido y la respuesta de pulsación a un botón creado a mano (Button.new()).
 static func click(b: BaseButton) -> void:
 	b.pressed.connect(_click_sound)
+	Motion.press(b)
 
 
 static func icon_button(icon_name: String, size: float = 52.0, variation: String = "GhostButton") -> Button:
@@ -345,6 +490,7 @@ static func icon_button(icon_name: String, size: float = 52.0, variation: String
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_constant_override("icon_max_width", int(size * 0.55))
 	b.pressed.connect(_click_sound)
+	Motion.press(b)
 	return b
 
 
@@ -410,7 +556,7 @@ static func progress(value: float, max_value: float, color: Color = CYAN, height
 	p.value = value
 	p.show_percentage = show_pct
 	p.custom_minimum_size = Vector2(0, height)
-	p.add_theme_stylebox_override("fill", sb(color, Color.TRANSPARENT, 6, 0, 0))
+	p.add_theme_stylebox_override("fill", sb(color, Color.TRANSPARENT, 3, 0, 0))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 
@@ -458,7 +604,7 @@ static func troop_chip(key: String, qty: int, size: int = 30, color: Color = TEX
 	return h
 
 
-static func separator(color: Color = Color("28424d")) -> ColorRect:
+static func separator(color: Color = LINE) -> ColorRect:
 	var c := ColorRect.new()
 	c.color = color
 	c.custom_minimum_size = Vector2(0, 1)
@@ -477,7 +623,7 @@ static func full_rect(c: Control) -> Control:
 
 static func badge(text: String, color: Color = RED) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := sb(color, Color("0b1020"), 10, 2, 1)
+	var s := sb(color, Color("060b14"), 3, 2, 1)
 	s.content_margin_left = 6
 	s.content_margin_right = 6
 	p.add_theme_stylebox_override("panel", s)

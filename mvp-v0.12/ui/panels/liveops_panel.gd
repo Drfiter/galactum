@@ -73,7 +73,7 @@ func build() -> void:
 	var sing_on: bool = bool(v.get("singularity", {}).get("active", false))
 	for t: Array in [["pass", U.t("Pase de Expedición"), "ui_trophy"], ["license", U.t("Licencia de Comandante"), "ui_star"],
 			["singularity", U.t("Singularidad") + ("  ●" if sing_on else ""), "ui_event"], ["festival", U.t("Festival de la Flota"), "ui_alliance"]]:
-		var b := UI.button(t[1], "PrimaryButton" if t[0] == tab else "TabButton", t[2], Vector2(0, 48))
+		var b := UI.button(t[1], "TabActive" if t[0] == tab else "TabButton", t[2], Vector2(0, 48))
 		b.name = "Tab_" + str(t[0])
 		var key: String = t[0]
 		b.pressed.connect(func() -> void:

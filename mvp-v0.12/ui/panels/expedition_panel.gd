@@ -147,7 +147,7 @@ func _chapter_list() -> Control:
 		var lock: String = str(info[ci].get("elite_locked" if elite else "locked", "")) if ci < info.size() else ""
 		var b := Button.new()
 		b.name = "Chapter_%d" % ci
-		b.theme_type_variation = "PrimaryButton" if ci == chapter else "TabButton"
+		b.theme_type_variation = "TabActive" if ci == chapter else "TabButton"
 		b.custom_minimum_size = Vector2(0, 66)
 		b.focus_mode = Control.FOCUS_NONE
 		var v := UI.vbox(0, BoxContainer.ALIGNMENT_CENTER)
@@ -217,7 +217,7 @@ func _chapter_view() -> Control:
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(150, 92)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.theme_type_variation = "PrimaryButton" if si == stage_idx else "TabButton"
+		b.theme_type_variation = "TabActive" if si == stage_idx else "TabButton"
 		var col: Color = UI.RED if bool(st.get("boss", false)) else (UI.GOLD if elite else UI.CYAN)
 		if si != stage_idx:
 			b.add_theme_stylebox_override("normal", UI.sb(Color(col, 0.10), Color(col, 0.55 if lock.is_empty() else 0.2), 12, 2, 6))

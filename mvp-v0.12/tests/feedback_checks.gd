@@ -30,6 +30,7 @@ func _ready() -> void:
 	await test_alliance_chat_tags()
 	test_no_commander_named_like_crew()
 	await test_audio()
+	await test_ui_system()
 	print("== %d OK, %d FALLIDAS ==" % [passed, failed])
 	get_tree().quit(1 if failed > 0 else 0)
 
@@ -261,6 +262,44 @@ func test_audio() -> void:
 	Sfx.play("collect")
 	check(int(audio.played.get("collect", 0)) == before, "con Efectos apagados no suena nada")
 	audio.set_sfx_enabled(true)
+	game.close_all_panels()
+
+
+## Rework de UI: el tema define las variaciones del sistema de diseño, las
+## ventanas usan su estilo, la barra inferior es una sola placa y la opción
+## "Animaciones reducidas" se guarda y se puede revertir.
+func test_ui_system() -> void:
+	var UI: GDScript = load("res://ui/ui.gd")
+	var Motion: GDScript = load("res://ui/motion.gd")
+	var th: Theme = ThemeDB.get_default_theme()
+	var ok_vars: bool = true
+	for v: String in ["GameWindow", "WindowHeader", "CardViolet", "HudCard", "Dock", "TabActive", "NavButton", "GoldButton"]:
+		if th.get_type_variation_base(v) == &"":
+			ok_vars = false
+	check(ok_vars, "el tema global tiene las variaciones del sistema de diseño")
+	check(game.hud.menu_bar.theme_type_variation == "Dock" and game.hud.menu_row.get_child_count() == 8, "la barra inferior es una placa con sus 8 botones")
+	var lbl: Label = UI.label("x", 9)
+	check(lbl.get_theme_font_size("font_size") >= UI.MIN_FONT, "ningún texto queda bajo el tamaño mínimo")
+	lbl.free()
+	var w: Control = game.open_panel("settings")
+	await _wait(0.4)
+	check(w.theme_type_variation == "GameWindow", "las ventanas usan el estilo de ventana del juego")
+	var mt: Button = game.modal_root.find_child("MotionToggle", true, false) as Button
+	check(mt != null, "el Menú tiene la opción de animaciones")
+	var was: bool = Motion.reduced
+	if mt != null:
+		mt.pressed.emit()
+	var cfg := ConfigFile.new()
+	cfg.load("user://settings.cfg")
+	check(Motion.reduced != was and bool(cfg.get_value("ui", "reduce_motion", was)) == Motion.reduced, "la opción de animaciones reducidas cambia y se guarda")
+	if mt != null:
+		mt.pressed.emit()
+	check(Motion.reduced == was, "la opción de animaciones se puede revertir")
+	game.close_all_panels()
+	await _wait(0.2)
+	var rp: Control = game.open_panel("research")
+	await _wait(0.3)
+	check(rp.find_children("Research_*", "Button", true, false).size() > 0, "el árbol de investigación muestra tecnologías en cualquier idioma")
 	game.close_all_panels()
 
 

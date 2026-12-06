@@ -25,7 +25,8 @@ var fleet_rows: VBoxContainer
 var fleet_header: Label
 var toggle_btn: Button
 var toggle_label: Label
-var menu_bar: HBoxContainer
+var menu_bar: PanelContainer
+var menu_row: HBoxContainer
 var menu_badges: Dictionary = {}
 var feature_bar: GridContainer
 var feature_badges: Dictionary = {}
@@ -54,6 +55,7 @@ const MENU_REAPPEAR_MS: int = 450
 var _pointer_pos: Vector2 = Vector2.ZERO
 var _mission_sig: String = ""
 var _event_timers: Array = []
+var _prev_res: Dictionary = {}
 
 
 func setup(game_node: Node) -> void:
@@ -78,22 +80,28 @@ func setup(game_node: Node) -> void:
 func _build_top() -> void:
 	top_bar = UI.panel("TopBar")
 	add_child(top_bar)
-	var h := UI.hbox(10)
+	var h := UI.hbox(UI.SP_M)
 	top_bar.add_child(h)
+	# Retrato del Comandante en marco con chaflán (abre su ficha).
 	var av_btn := Button.new()
 	UI.click(av_btn)
 	av_btn.flat = true
-	av_btn.custom_minimum_size = Vector2(54, 54)
+	av_btn.custom_minimum_size = Vector2(56, 56)
 	av_btn.focus_mode = Control.FOCUS_NONE
-	avatar_rect = UI.image(null, Vector2(54, 54))
-	UI.full_rect(avatar_rect)
-	av_btn.add_child(avatar_rect)
+	var frame := PanelContainer.new()
+	var fs := UI.sb(Color("0d1a2e"), Color(UI.CYAN, 0.75), UI.CUT, 2, 2)
+	frame.add_theme_stylebox_override("panel", fs)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.full_rect(frame)
+	av_btn.add_child(frame)
+	avatar_rect = UI.image(null, Vector2(50, 50))
+	frame.add_child(avatar_rect)
 	av_btn.pressed.connect(func() -> void: game.open_panel("commander"))
 	av_btn.tooltip_text = U.t("Comandante: nivel, Protocolos de Mando y prisioneros")
 	h.add_child(av_btn)
 	var nv := UI.vbox(0)
 	nv.custom_minimum_size.x = 170
-	name_label = UI.label("", 16, UI.TEXT, "bold")
+	name_label = UI.label("", 17, UI.TEXT, "bold")
 	nv.alignment = BoxContainer.ALIGNMENT_CENTER
 	name_label.clip_text = true
 	power_label = UI.label("", 14, UI.CYAN, "semibold")
@@ -111,32 +119,47 @@ func _build_top() -> void:
 	var strip := UI.hbox(2)
 	UI.full_rect(strip)
 	strip_btn.add_child(strip)
-	for id: String in TOP_RES + TOP_CUR:
+	# Elementos de minería: tira ligera, sin cajas (se leen como un bloque).
+	for id: String in TOP_RES:
 		var chip := UI.hbox(3)
-		chip.custom_minimum_size.x = 58 if id in TOP_RES else 65
+		chip.custom_minimum_size.x = 56
 		chip.alignment = BoxContainer.ALIGNMENT_CENTER
 		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chip.add_child(UI.icon(UI.res_icon_name(id), 19))
 		var l := UI.label("0", 15, UI.TEXT, "semibold")
-		if id == "dark_matter":
-			l.add_theme_color_override("font_color", Color("e2b8ff"))
-		elif id == "credits":
-			l.add_theme_color_override("font_color", UI.GOLD)
 		chip.add_child(l)
 		res_labels[id] = l
 		strip.add_child(chip)
-		if id == "co2":
-			strip.add_child(UI.spacer(false, Vector2(10, 0)))
+	strip.add_child(UI.spacer(false, Vector2(6, 0)))
+	# Monedas: cápsulas con su color de significado (dorado = créditos,
+	# violeta = Materia Oscura premium, cian = energía, rojo = plasma).
+	var cur_col: Dictionary = {"credits": UI.GOLD, "dark_matter": UI.PURPLE, "energy": UI.CYAN, "plasma": UI.RED}
+	for id: String in TOP_CUR:
+		var col: Color = cur_col.get(id, UI.TEXT)
+		var cap := PanelContainer.new()
+		var cs := UI.sb(Color(col, 0.08), Color(col, 0.35), UI.CUT_S, 1, 3)
+		cs.content_margin_left = 6
+		cs.content_margin_right = 8
+		cap.add_theme_stylebox_override("panel", cs)
+		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var ch := UI.hbox(4)
+		ch.add_child(UI.icon(UI.res_icon_name(id), 20))
+		var l := UI.label("0", 16, col.lerp(UI.TEXT, 0.25), "bold")
+		ch.add_child(l)
+		cap.add_child(ch)
+		res_labels[id] = l
+		strip.add_child(cap)
 
 
 func _build_mission_card() -> void:
-	mission_card = UI.panel("Chip")
+	mission_card = UI.panel("HudCard")
 	mission_card.custom_minimum_size = Vector2(300, 0)
 	add_child(mission_card)
 
 
 func _build_fleet_panel() -> void:
-	fleet_panel = UI.panel("Chip")
+	fleet_panel = UI.panel("HudCard")
 	fleet_panel.custom_minimum_size = Vector2(280, 0)
 	add_child(fleet_panel)
 	var v := UI.vbox(6)
@@ -151,42 +174,52 @@ func _build_fleet_panel() -> void:
 
 
 func _build_bottom() -> void:
+	# Botón principal de navegación Nave <-> Mapa: el más visible del HUD.
 	toggle_btn = Button.new()
 	UI.click(toggle_btn)
 	toggle_btn.focus_mode = Control.FOCUS_NONE
-	toggle_btn.custom_minimum_size = Vector2(106, 70)
+	toggle_btn.custom_minimum_size = Vector2(108, 72)
 	toggle_btn.theme_type_variation = "TabButton"
-	toggle_btn.add_theme_stylebox_override("normal", UI.sb(Color(UI.PANEL, 0.98), UI.CYAN, 3, 1, 0))
-	toggle_btn.add_theme_stylebox_override("hover", UI.sb(Color("19383e"), UI.CYAN, 3, 1, 0))
-	toggle_btn.add_theme_stylebox_override("pressed", UI.sb(Color("24494d"), UI.CYAN, 3, 1, 0))
+	var tn := UI.sb(Color(UI.BG, 0.9), Color(UI.CYAN, 0.8), UI.CUT, 2, 0)
+	var th := UI.sb(Color("0f2a40"), UI.CYAN, UI.CUT, 2, 0)
+	th.shadow_color = Color(UI.CYAN, 0.25)
+	th.shadow_size = 10
+	var tp := UI.sb(Color("15405c"), UI.CYAN, UI.CUT, 2, 0)
+	toggle_btn.add_theme_stylebox_override("normal", tn)
+	toggle_btn.add_theme_stylebox_override("hover", th)
+	toggle_btn.add_theme_stylebox_override("pressed", tp)
+	toggle_btn.add_theme_stylebox_override("hover_pressed", tp)
 	toggle_btn.pressed.connect(func() -> void:
 		if in_base:
 			game.show_map()
 		else:
 			game.show_base())
 	add_child(toggle_btn)
-	var tv := UI.vbox(0, BoxContainer.ALIGNMENT_CENTER)
+	var tv := UI.vbox(2, BoxContainer.ALIGNMENT_CENTER)
 	UI.full_rect(tv)
 	toggle_btn.add_child(tv)
-	var ti := UI.icon("ui_map", 26, UI.CYAN)
+	var ti := UI.icon("ui_map", 28, UI.CYAN)
 	ti.name = "Icon"
 	ti.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tv.add_child(ti)
-	toggle_label = UI.label(U.t("MAPA"), 16, UI.TEXT, "semibold")
+	toggle_label = UI.label(U.t("MAPA"), 15, UI.TEXT, "title")
 	toggle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tv.add_child(toggle_label)
 
-	menu_bar = UI.hbox(4)
+	# Barra de navegación: una sola placa (Dock) con botones sin caja.
+	menu_bar = UI.panel("Dock")
 	add_child(menu_bar)
+	menu_row = UI.hbox(2)
+	menu_bar.add_child(menu_row)
 	for entry: Array in [["missions", U.t("Misiones"), "ui_missions"], ["reports", U.t("Informes"), "ui_reports"], ["alliance", U.t("Alianza"), "ui_alliance"], ["galaxy", U.t("Galaxia"), "ui_galaxy"], ["shop", U.t("Tienda"), "ui_shop"], ["inventory", U.t("Objetos"), "ui_inventory"], ["lab", U.t("Laboratorio"), "ui_lab"], ["settings", U.t("Menú"), "ui_settings"]]:
 		var b := Button.new()
 		UI.click(b)
-		b.theme_type_variation = "TabButton"
+		b.theme_type_variation = "NavButton"
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(84, 58)
-		var v := UI.vbox(2, BoxContainer.ALIGNMENT_CENTER)
+		b.custom_minimum_size = Vector2(88, 60)
+		var v := UI.vbox(3, BoxContainer.ALIGNMENT_CENTER)
 		UI.full_rect(v)
-		var ic := UI.icon(entry[2], 23, UI.CYAN)
+		var ic := UI.icon(entry[2], 25, UI.CYAN)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(ic)
 		var l := UI.label(entry[1], 13, UI.TEXT_DIM, "semibold")
@@ -200,21 +233,22 @@ func _build_bottom() -> void:
 			else:
 				game.open_panel(key))
 		var bd := UI.badge("!", UI.RED)
-		bd.position = Vector2(62, -4)
+		bd.position = Vector2(62, 0)
 		bd.visible = false
 		b.add_child(bd)
 		menu_badges[key] = bd
-		menu_bar.add_child(b)
+		menu_row.add_child(b)
 
 
 ## Columna de accesos destacados (estilo Lords Mobile): bono diario, eventos…
+## Cada acceso lleva el color de su significado en el icono y la base.
 func _build_features() -> void:
 	feature_bar = GridContainer.new()
 	feature_bar.columns = 1
 	feature_bar.add_theme_constant_override("h_separation", 8)
 	feature_bar.add_theme_constant_override("v_separation", 8)
 	add_child(feature_bar)
-	for entry: Array in [["login", U.t("Bono"), "ui_calendar", Color("43b83a")], ["events", U.t("Eventos"), "ui_event", Color("f2a81d")], ["liveops", U.t("Pase"), "ui_trophy", Color("e0567a")], ["expedition", U.t("Expedición"), "ui_target", Color("2bb3a3")], ["endgame", U.t("Guerra"), "ui_flag", Color("d9534f")], ["crew", U.t("Tripul."), "ui_crew", Color("b06be0")]]:
+	for entry: Array in [["login", U.t("Bono"), "ui_calendar", UI.GREEN], ["events", U.t("Eventos"), "ui_event", UI.GOLD], ["liveops", U.t("Pase"), "ui_trophy", UI.PURPLE], ["expedition", U.t("Expedición"), "ui_target", UI.CYAN], ["endgame", U.t("Guerra"), "ui_flag", UI.RED], ["crew", U.t("Tripul."), "ui_crew", Color("8fb4ff")]]:
 		add_feature(entry[0], entry[1], entry[2], entry[3])
 
 
@@ -222,12 +256,23 @@ func add_feature(key: String, text: String, icon_name: String, col: Color) -> vo
 	var b := Button.new()
 	UI.click(b)
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(78, 51)
-	b.theme_type_variation = "TabButton"
+	b.custom_minimum_size = Vector2(80, 54)
+	b.theme_type_variation = "NavButton"
+	var n := UI.sb(Color(UI.BG, 0.82), Color(col, 0.3), UI.CUT_S, 1, 4)
+	n.border_width_bottom = 2
+	n.border_color = Color(col, 0.55)
+	var hv := UI.sb(Color(col, 0.14), Color(col, 0.8), UI.CUT_S, 1, 4)
+	hv.border_width_bottom = 2
+	var pr := UI.sb(Color(col, 0.24), col, UI.CUT_S, 1, 4)
+	pr.border_width_bottom = 2
+	b.add_theme_stylebox_override("normal", n)
+	b.add_theme_stylebox_override("hover", hv)
+	b.add_theme_stylebox_override("pressed", pr)
+	b.add_theme_stylebox_override("hover_pressed", pr)
 	var v := UI.vbox(0, BoxContainer.ALIGNMENT_CENTER)
 	UI.full_rect(v)
 	b.add_child(v)
-	var ic := UI.icon(icon_name, 22, col.lerp(UI.TEXT, 0.4))
+	var ic := UI.icon(icon_name, 23, col.lerp(UI.TEXT, 0.15))
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ic)
 	var l := UI.label(text, 13, UI.TEXT, "semibold")
@@ -235,7 +280,7 @@ func add_feature(key: String, text: String, icon_name: String, col: Color) -> vo
 	v.add_child(l)
 	b.pressed.connect(func() -> void: game.open_panel(key))
 	var bd := UI.badge("!", UI.RED)
-	bd.position = Vector2(52, -4)
+	bd.position = Vector2(56, -4)
 	bd.visible = false
 	b.add_child(bd)
 	feature_badges[key] = bd
@@ -334,7 +379,7 @@ func _layout() -> void:
 	var room_h: float = toggle_btn.position.y - 4 - feature_bar.position.y
 	var n: int = feature_bar.get_child_count()
 	var cols: int = 1
-	while cols < 3 and (ceili(float(n) / cols) * 59 - 8) > room_h:
+	while cols < 3 and (ceili(float(n) / cols) * 62 - 8) > room_h:
 		cols += 1
 	feature_bar.columns = cols
 	feature_bar.size = feature_bar.get_combined_minimum_size()
@@ -454,6 +499,10 @@ func _tick() -> void:
 	for id: String in res_labels:
 		var v: int = GameClient.res(id)
 		var l: Label = res_labels[id]
+		# Cambio de recursos: destello verde al subir, rojo al bajar.
+		if _prev_res.has(id) and int(_prev_res[id]) != v:
+			UI.Motion.flash(l, UI.GREEN if v > int(_prev_res[id]) else UI.RED)
+		_prev_res[id] = v
 		if id == "energy":
 			l.text = "%d/%d" % [v, int(me.get("energy_max", 100))]
 		else:
@@ -507,6 +556,10 @@ func _update_mission_card() -> void:
 			else:
 				game.goto_mission(s))
 		v.add_child(btn)
+		if done:
+			get_tree().create_timer(0.05).timeout.connect(func() -> void:
+				if is_instance_valid(btn):
+					UI.Motion.pulse(btn, 1.06))
 	else:
 		v.add_child(UI.label(U.t("Historia completada"), 15, UI.GREEN, "bold"))
 	v.add_child(UI.separator())
@@ -617,7 +670,9 @@ func _update_incoming() -> void:
 			UI.Sfx.play("alert")
 		var what: String = U.t("tu flota minera") if str(soonest.get("target_kind", "")) == "asteroid" else U.t("tu nave")
 		incoming_label.text = U.t("¡ATAQUE ENTRANTE contra %s!  %s  ·  %s") % [what, str(soonest["from"]), U.fmt_time(float(int(soonest["arrive_ts"]) - now) / 1000.0)]
-		var pulse: float = 0.75 + 0.25 * sin(Time.get_ticks_msec() / 160.0)
+		# Alerta de ataque: único pulso permanente del HUD (estático si se
+		# reducen las animaciones).
+		var pulse: float = (0.75 + 0.25 * sin(Time.get_ticks_msec() / 160.0)) if UI.Motion.enabled() else 1.0
 		incoming_banner.modulate = Color(1, pulse, pulse)
 		incoming_banner.get_child(0).get_node("ShieldBtn").visible = GameClient.res("peace_field_15m") > 0 and str(soonest.get("target_kind", "")) == "base"
 		incoming_banner.get_child(0).get_node("EscapeBtn").visible = GameClient.res("escape_jump") > 0 and str(soonest.get("target_kind", "")) == "base" and (GameClient.me.get("fleets", []) as Array).is_empty()

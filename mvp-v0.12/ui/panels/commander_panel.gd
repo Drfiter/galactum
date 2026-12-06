@@ -41,7 +41,7 @@ func build() -> void:
 	var c: Dictionary = cv()
 	var pts: int = int(c.get("points", 0))
 	for t: Array in [["profile", U.t("Perfil"), "ui_star"], ["talents", U.t("Protocolos de Mando") + ("  (%d)" % pts if pts > 0 else ""), "ui_lab"], ["prisoners", U.t("Prisioneros (%d)") % (c.get("prisoners", []) as Array).size(), "ui_shield"]]:
-		var b := UI.button(t[1], "PrimaryButton" if t[0] == tab else "TabButton", t[2], Vector2(0, 48))
+		var b := UI.button(t[1], "TabActive" if t[0] == tab else "TabButton", t[2], Vector2(0, 48))
 		var key: String = t[0]
 		b.pressed.connect(func() -> void:
 			args["tab"] = key

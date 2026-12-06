@@ -26,7 +26,7 @@ func build() -> void:
 	var tabs := UI.hbox(8)
 	body.add_child(tabs)
 	for t: Array in [["tournament", U.t("Torneo"), "ui_trophy"], ["resource", U.t("Evento de recursos"), "ui_event"], ["profit", U.t("Rentabilidad"), "ui_reports"]]:
-		var b := UI.button(t[1], "PrimaryButton" if t[0] == tab else "TabButton", t[2], Vector2(0, 48))
+		var b := UI.button(t[1], "TabActive" if t[0] == tab else "TabButton", t[2], Vector2(0, 48))
 		var key: String = t[0]
 		b.pressed.connect(func() -> void:
 			args["tab"] = key

@@ -59,7 +59,7 @@ func build() -> void:
 		list = [["rallies", U.t("Asedios y refuerzos"), "ui_rally"], ["manage", U.t("Gestión") + (" (%d)" % (hq().get("requests", []) as Array).size() if not (hq().get("requests", []) as Array).is_empty() else ""), "ui_crew"],
 			["treasury", U.t("Tesorería"), "res_credits"], ["shop", U.t("Tienda"), "res_bonds"]] + list
 	for t: Array in list:
-		var b := UI.button(t[1], "PrimaryButton" if t[0] == tab else "TabButton", t[2], Vector2(0, 44))
+		var b := UI.button(t[1], "TabActive" if t[0] == tab else "TabButton", t[2], Vector2(0, 44))
 		b.add_theme_font_size_override("font_size", 15)
 		var key: String = t[0]
 		b.pressed.connect(func() -> void:
@@ -186,7 +186,7 @@ func _manage() -> void:
 	var mh := UI.hbox(6)
 	mh.add_child(UI.label(U.t("Ingreso:"), 14, UI.TEXT_DIM))
 	for m: Array in [["open", U.t("Abierta")], ["request", U.t("Solicitud")], ["invite", U.t("Invitación")]]:
-		var mb := UI.button(m[1], "PrimaryButton" if str(h.get("mode", "")) == m[0] else "TabButton", "", Vector2(0, 38))
+		var mb := UI.button(m[1], "TabActive" if str(h.get("mode", "")) == m[0] else "TabButton", "", Vector2(0, 38))
 		mb.disabled = not perms().has("set_mode")
 		var mode: String = m[0]
 		mb.pressed.connect(func() -> void: send("alliance_mode", {"mode": mode}))

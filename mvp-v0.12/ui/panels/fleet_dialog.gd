@@ -206,7 +206,7 @@ func _formation_picker() -> Control:
 		var fid: String = str(f["id"])
 		var req: String = str(f.get("requires_tech", ""))
 		var locked: bool = not req.is_empty() and GameClient.tech_level(req) <= 0
-		var b := UI.button(U.t(str(f["name"])), "PrimaryButton" if fid == _formation else "TabButton", "", Vector2(0, 44))
+		var b := UI.button(U.t(str(f["name"])), "TabActive" if fid == _formation else "TabButton", "", Vector2(0, 44))
 		b.add_theme_font_size_override("font_size", 14)
 		b.disabled = locked
 		b.name = "Formation_" + fid
@@ -237,7 +237,7 @@ func _wait_picker() -> Control:
 	v.add_child(h)
 	for w: Variant in GameClient.me.get("alliance_hq", {}).get("waits", [30, 60, 120]):
 		var secs: int = int(w)
-		var b := UI.button("%d s" % secs, "PrimaryButton" if secs == _rally_wait else "TabButton", "", Vector2(80, 42))
+		var b := UI.button("%d s" % secs, "TabActive" if secs == _rally_wait else "TabButton", "", Vector2(80, 42))
 		b.pressed.connect(func() -> void:
 			_rally_wait = secs
 			for ch: Node in h.get_children():
@@ -440,7 +440,7 @@ func _crew_card() -> Control:
 				_crew_sel.append(cid)
 			else:
 				_crew_sel.erase(cid)
-			b.theme_type_variation = "PrimaryButton" if on else "TabButton"
+			b.theme_type_variation = "TabActive" if on else "TabButton"
 			_update_crew_label(max_n))
 		flow.add_child(b)
 	if free.is_empty():

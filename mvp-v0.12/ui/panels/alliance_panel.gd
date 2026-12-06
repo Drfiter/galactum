@@ -43,7 +43,7 @@ func build() -> void:
 	var caps: int = (GameClient.me.get("capsules", []) as Array).size()
 	var gb: Dictionary = GameClient.me.get("guild_brief", {})
 	for t: Array in [["goals", U.t("Metas y Cofre"), "ui_chest"], ["target", U.t("Objetivo"), "ui_rally"], ["ranking", U.t("Ranking"), "ui_trophy"], ["members", U.t("Miembros"), "ui_users"], ["chat", U.t("Chat"), "ui_chat"], ["capsules", U.t("Cápsulas (%d)") % caps, "ui_capsule"], ["help", U.t("Ayuda"), "ui_help"]]:
-		var b := UI.button(t[1], "PrimaryButton" if t[0] == tab else "TabButton", t[2], Vector2(0, 46))
+		var b := UI.button(t[1], "TabActive" if t[0] == tab else "TabButton", t[2], Vector2(0, 46))
 		b.add_theme_font_size_override("font_size", 16)
 		var key: String = t[0]
 		b.pressed.connect(func() -> void:

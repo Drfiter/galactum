@@ -42,7 +42,7 @@ func build() -> void:
 	var tabs := UI.hbox(8)
 	body.add_child(tabs)
 	for t: Array in [["platforms", U.t("Plataformas Orbitales"), "ui_flag"], ["hives", U.t("Colmenas Xeno"), "ui_hunt"], ["titles", U.t("Títulos"), "ui_star"]]:
-		var b := UI.button(t[1], "PrimaryButton" if t[0] == tab else "TabButton", t[2], Vector2(0, 48))
+		var b := UI.button(t[1], "TabActive" if t[0] == tab else "TabButton", t[2], Vector2(0, 48))
 		b.name = "Tab_" + str(t[0])
 		var key: String = t[0]
 		b.pressed.connect(func() -> void:
