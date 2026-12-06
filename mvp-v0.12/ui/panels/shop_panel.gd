@@ -38,7 +38,7 @@ func build() -> void:
 	tab = str(args.get("tab", tab))
 	var tabs := UI.hbox(8)
 	body.add_child(tabs)
-	for t: Array in [["offers", U.t("Materia Oscura"), "res_dark_matter"], ["items", U.t("Objetos"), "ui_inventory"], ["resources", U.t("Recursos"), "ui_cargo"], ["prices", U.t("Tabla de precios"), "ui_reports"]]:
+	for t: Array in [["offers", U.t("Materia Oscura"), "res_dark_matter"], ["ships", U.t("Naves"), "ui_ship"], ["items", U.t("Objetos"), "ui_inventory"], ["resources", U.t("Recursos"), "ui_cargo"], ["prices", U.t("Tabla de precios"), "ui_reports"]]:
 		var b := UI.button(t[1], "PrimaryButton" if t[0] == tab else "TabButton", t[2], Vector2(0, 48))
 		var key: String = t[0]
 		b.pressed.connect(func() -> void:
@@ -53,6 +53,8 @@ func build() -> void:
 			_resources()
 		"prices":
 			_prices()
+		"ships":
+			_ships()
 		_:
 			_offers()
 
@@ -109,6 +111,58 @@ func _offers() -> void:
 				send("buy_pack", {"pack": pid}, func(p: Dictionary) -> void:
 					game.show_reward(p.get("reward", {}), pname)
 					rebuild()), U.t("Comprar (simulado)"), "GreenButton"))
+		v.add_child(b)
+		grid.add_child(card)
+
+
+## Cascos de la Astronave: se compran con MO, se equipan y todos los ven en el mapa.
+func _ships() -> void:
+	var note := UI.panel("Chip")
+	note.add_child(UI.wrap(UI.label(U.t("Elige el casco de tu Astronave. Es solo estética: no cambia sus estadísticas, pero todos los comandantes lo ven en el mapa y en tu nave."), 14, UI.TEXT_DIM)))
+	body.add_child(note)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	body.add_child(scroll_body(grid))
+	var sh: Dictionary = GameClient.me.get("shop", {})
+	var owned: Array = sh.get("ships_owned", [Catalog.default_hull()])
+	var equipped: String = str(sh.get("ship", Catalog.default_hull()))
+	for hl: Dictionary in Catalog.hulls():
+		var hid: String = str(hl["id"])
+		var hname: String = U.t(str(hl["name"]))
+		var price: int = int(hl.get("price_mo", 0))
+		var is_on: bool = hid == equipped
+		var card := UI.panel("CardGold" if is_on else "Card")
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var v := UI.vbox(6, BoxContainer.ALIGNMENT_CENTER)
+		card.add_child(v)
+		var pic := UI.image(UI.tex("res://assets/models/naves/%s_preview.png" % hid), Vector2(320, 150))
+		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(pic)
+		var nl := UI.label(hname, 17, UI.GOLD if is_on else UI.TEXT, "bold")
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(nl)
+		var dl := UI.wrap(UI.label(U.t(str(hl.get("desc", ""))), 12, UI.TEXT_DIM))
+		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(dl)
+		var b: Button
+		if is_on:
+			b = UI.button(U.t("Equipada"), "Button", "ui_check", Vector2(0, 46))
+			b.disabled = true
+		elif owned.has(hid):
+			b = UI.button(U.t("Equipar"), "PrimaryButton", "", Vector2(0, 46))
+			b.pressed.connect(func() -> void: send("equip_hull", {"ship": hid}, func(_p: Dictionary) -> void:
+				game.toast(U.t("Tu Astronave ahora luce el casco %s") % hname, "success")
+				rebuild()))
+		else:
+			b = UI.button(U.t("%s MO") % U.fmt_int(price), "GreenButton", "res_dark_matter", Vector2(0, 46))
+			b.disabled = GameClient.res("dark_matter") < price
+			b.pressed.connect(func() -> void:
+				game.confirm(U.t("¿Comprar el casco «%s» por %s MO? Se equipará en tu Astronave.") % [hname, U.fmt_int(price)], func() -> void:
+					send("buy_hull", {"ship": hid}, func(_p: Dictionary) -> void:
+						game.toast(U.t("Compraste el casco %s") % hname, "success")
+						rebuild()), U.t("Comprar"), "GreenButton"))
 		v.add_child(b)
 		grid.add_child(card)
 

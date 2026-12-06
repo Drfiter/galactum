@@ -66,24 +66,29 @@ static func label(text: String, size: int, col: Color, outline: int = 12) -> Lab
 
 
 func build() -> void:
-	var dark: Color = color.darkened(0.6)
+	# Acero gris con apenas un matiz de la categoría: la sala se reconoce por su
+	# franja de color y su pantalla, no por paredes pintadas de colores.
+	var steel: Color = Color("5a6068").lerp(color, 0.1)
 	# Pared del fondo, suelo, techo y tabiques.
-	P.add(self, P.quad(Vector2(w, h)), P.panel(dark.lightened(0.05), Vector2(5, 3), 0.0, color.lightened(0.3), 0.08), Vector3(w / 2.0, h / 2.0, -d))
-	P.add(self, P.quad(Vector2(w, d)), P.panel(Color("2b3560"), Vector2(6, 3)), Vector3(w / 2.0, 0.0, -d / 2.0), Vector3(-90, 0, 0))
-	P.add(self, P.quad(Vector2(w, d)), P.panel(dark.darkened(0.2), Vector2(6, 3)), Vector3(w / 2.0, h, -d / 2.0), Vector3(90, 0, 0))
-	P.add(self, P.box(Vector3(0.12, h - 1.3, d)), P.panel(Color("2c3966"), Vector2(2, 2)), Vector3(w - 0.06, h - (h - 1.3) / 2.0, -d / 2.0))
-	# Zócalo luminoso y lámpara de techo.
-	P.add(self, P.box(Vector3(w, 0.05, 0.05)), P.glow(color.lightened(0.3), 1.4), Vector3(w / 2.0, 0.03, -d + 0.05))
-	P.add(self, P.box(Vector3(w * 0.5, 0.06, 0.25)), P.glow(Color("dfe9ff"), 1.3), Vector3(w / 2.0, h - 0.04, -d * 0.45))
+	P.add(self, P.quad(Vector2(w, h)), P.panel(steel, Vector2(5, 3), 0.0, color.lightened(0.3), 0.08, "wall"), Vector3(w / 2.0, h / 2.0, -d))
+	P.add(self, P.quad(Vector2(w, d)), P.panel(Color("7a7e85"), Vector2(6, 3), 0.0, Color.BLACK, 0.0, "floor"), Vector3(w / 2.0, 0.0, -d / 2.0), Vector3(-90, 0, 0))
+	P.add(self, P.quad(Vector2(w, d)), P.panel(Color("4a4f56"), Vector2(6, 3), 0.0, Color.BLACK, 0.0, "grate"), Vector3(w / 2.0, h, -d / 2.0), Vector3(90, 0, 0))
+	P.add(self, P.box(Vector3(0.12, h - 1.3, d)), P.panel(Color("666c74"), Vector2(2, 2), 0.0, Color.BLACK, 0.0, "hull"), Vector3(w - 0.06, h - (h - 1.3) / 2.0, -d / 2.0))
+	# Franja de color de la categoría y lámpara de techo.
+	P.add(self, P.box(Vector3(w, 0.05, 0.05)), P.glow(color.lightened(0.3), 1.1), Vector3(w / 2.0, 0.03, -d + 0.05))
+	P.add(self, P.box(Vector3(w * 0.5, 0.06, 0.25)), P.glow(Color("fff3e0"), 1.6), Vector3(w / 2.0, h - 0.04, -d * 0.45))
 	# Pantalla con el emblema de la sala.
 	P.add(self, P.box(Vector3(1.5, 1.0, 0.08)), P.mat(Color("0a0f22"), 0.6, 0.3), Vector3(w * 0.5, h * 0.62, -d + 0.05))
 	P.add(self, P.quad(Vector2(1.36, 0.86)), P.screen(UI.room_tex(room_id), Color(1, 1, 1)), Vector3(w * 0.5, h * 0.62, -d + 0.1))
 	# Luz de la sala.
 	_light = OmniLight3D.new()
 	_light.position = Vector3(w / 2.0, h - 0.5, -d * 0.25)
-	_light.omni_range = 6.0
-	_light.light_energy = 1.25
-	_light.light_color = color.lightened(0.55)
+	_light.omni_range = 6.5
+	_light.light_energy = 1.35
+	_light.light_specular = 0.6
+	_light.omni_attenuation = 1.4
+	# Luz de trabajo blanca y cálida, con un toque del color de la sala.
+	_light.light_color = Color("fff1dc").lerp(color.lightened(0.4), 0.15)
 	_light.shadow_enabled = false
 	add_child(_light)
 	_furniture = Node3D.new()

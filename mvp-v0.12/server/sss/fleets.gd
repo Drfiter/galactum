@@ -789,6 +789,7 @@ func _side_report(p: Dictionary, initial: Dictionary, side: Dictionary, cas: Dic
 		"id": p["id"],
 		"name": srv.display_name(p["id"]),
 		"avatar": p.get("avatar", "p01"),
+		"ship": Catalog.hull_of(p),
 		"initial": initial,
 		"survivors": side["survivors"],
 		"losses": side["losses"],

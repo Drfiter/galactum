@@ -652,6 +652,10 @@ func _dispatch(p: Dictionary, action: String, msg: Dictionary) -> Dictionary:
 			return shop.buy_bundle(p, str(msg.get("bundle", "")))
 		"buy_pack":
 			return shop.buy_pack(p, str(msg.get("pack", "")))
+		"buy_hull":
+			return shop.buy_hull(p, str(msg.get("ship", "")))
+		"equip_hull":
+			return shop.equip_hull(p, str(msg.get("ship", "")))
 		"claim_login":
 			return shop.claim_login(p)
 		"debug_next_day":
@@ -838,6 +842,7 @@ func _entity_view(id: String, now: int) -> Dictionary:
 		v["name"] = o.get("name", "?")
 		v["tag"] = o.get("tag", "")
 		v["avatar"] = o.get("avatar", "p01")
+		v["ship"] = Catalog.hull_of(o)
 		v["power"] = player_power(o)
 		v["level"] = Eco.room_level(o, "bridge")
 		v["is_bot"] = o.get("is_bot", false)

@@ -1,0 +1,9 @@
+Texturas PBR de ambientCG (https://ambientcg.com), licencia CC0 (dominio público).
+wall_*  = MetalPlates005
+floor_* = DiamondPlate008A
+hull_*  = MetalPlates001
+plain_* = PaintedMetal004 (pasada a gris, con menos contraste y la rugosidad ajustada)
+grate_* = MetalWalkway011
+Reducidas a 1024x1024. Normales en formato OpenGL (las que usa Godot).
+Los cascos de assets/models/naves/ también usan MetalPlates006 y MetalPlates013
+(horneadas en sus texturas con tools/blender/procesar_naves_blender.py).

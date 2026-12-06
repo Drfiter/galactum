@@ -308,6 +308,35 @@ func item(id: String) -> Dictionary:
 	return items_by_id.get(id, {})
 
 
+# ---------------------------------------------------------------- cascos de la Astronave
+
+## Cascos (modelos 3D) que se pueden lucir en la Astronave: solo estética.
+func hulls() -> Array:
+	return shop.get("hulls", {}).get("list", [])
+
+
+func default_hull() -> String:
+	return str(shop.get("hulls", {}).get("default", "astronave"))
+
+
+func hull(id: String) -> Dictionary:
+	for h: Dictionary in hulls():
+		if str(h.get("id", "")) == id:
+			return h
+	return {}
+
+
+## Casco de un jugador. Los bots sin casco elegido reciben uno fijo según su id,
+## para que el mapa tenga naves distintas sin tocar las partidas guardadas.
+func hull_of(p: Dictionary) -> String:
+	var id: String = str(p.get("ship", ""))
+	if not id.is_empty() and not hull(id).is_empty():
+		return id
+	if bool(p.get("is_bot", false)) and not hulls().is_empty():
+		return str(hulls()[absi(str(p.get("id", "")).hash()) % hulls().size()].get("id", default_hull()))
+	return default_hull()
+
+
 ## Valor "opaco" en Materia Oscura de `qty` unidades de un recurso u objeto.
 func value_mo(id: String, qty: float = 1.0) -> float:
 	return float(shop.get("value_mo", {}).get(id, 0.0)) * qty
