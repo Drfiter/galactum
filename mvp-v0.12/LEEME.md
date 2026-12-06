@@ -6,7 +6,7 @@ Estrategia espacial MMO inspirada en *Lords Mobile*: tu **Astronave** es tu base
 
 ## 1. Ejecutar en PC (Windows)
 
-**Lo más rápido (sin instalar nada):** en el repositorio, abre `releases/windows/Galactum-2026-12-05-v0.12.8-windows.zip`, extrae `Galactum.exe` y haz doble clic. Si Windows muestra «Windows protegió su PC»: *Más información* → *Ejecutar de todas formas* (el ejecutable no tiene firma digital). Incluye JUGAR, JUGAR CON CUENTA, la mejora general, la nave en corte lateral 3D realista y las 5 naves nuevas de la tienda.
+**Lo más rápido (sin instalar nada):** en el repositorio, abre `releases/windows/Galactum-2026-12-06-v0.12.9-windows.zip`, extrae `Galactum.exe` y haz doble clic. Si Windows muestra «Windows protegió su PC»: *Más información* → *Ejecutar de todas formas* (el ejecutable no tiene firma digital). Incluye JUGAR, JUGAR CON CUENTA, la mejora general, la nave en corte lateral 3D realista, las 5 naves nuevas de la tienda y la interfaz rediseñada (v0.12.9).
 
 
 1. Copia `Godot_v4.6.2-stable_win64.exe` dentro de la carpeta `Godot/` (es el mismo ejecutable de la demo anterior).
@@ -138,7 +138,7 @@ Abre la carpeta `mvp-v0.12` en Visual Studio Code; te sugerirá la extensión **
 
 ## 4. Exportar a Android (APK)
 
-**Instalar el APK ya compilado:** el más reciente es `releases/android/Galactum-2026-12-05-v0.12.8.apk` (v0.12.8: 5 naves nuevas en la tienda y el mapa, y la vista lateral realista, más todo lo anterior). **Importante:** esta versión está firmada con la clave de depuración de Android y no con la clave «Galactum MVP» de las v0.12.5-0.12.6, así que **desinstala primero la versión que tengas** (se pierde la partida guardada en el teléfono); si no, Android diría «La app no se instaló». Cópialo al teléfono (o descárgalo directo en él), ábrelo y, cuando Android lo pida, permite *Instalar apps desconocidas* para esa app (Archivos/Chrome). Requiere Android 7.0+ (ARM 32/64 bits). Se juega en horizontal y sin conexión.
+**Instalar el APK ya compilado:** el más reciente es `releases/android/Galactum-2026-12-06-v0.12.9.apk` (v0.12.9: interfaz rediseñada con animaciones y opción de animaciones reducidas; v0.12.8: 5 naves nuevas y la vista lateral realista, más todo lo anterior). **Importante:** esta versión está firmada con la clave de depuración de Android y no con la clave «Galactum MVP» de las v0.12.5-0.12.6, así que **desinstala primero la versión que tengas** (se pierde la partida guardada en el teléfono); si no, Android diría «La app no se instaló». Cópialo al teléfono (o descárgalo directo en él), ábrelo y, cuando Android lo pida, permite *Instalar apps desconocidas* para esa app (Archivos/Chrome). Requiere Android 7.0+ (ARM 32/64 bits). Se juega en horizontal y sin conexión.
 
 **Exportarlo tú mismo:**
 
