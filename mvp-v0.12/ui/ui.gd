@@ -13,9 +13,12 @@ const Motion = preload("res://ui/motion.gd")
 const BG := Color("060b14")
 const PANEL := Color("0b1424")
 const PANEL_2 := Color("111d31")
+const GLASS := Color("081321")
+const GLASS_HI := Color("10283a")
 const LINE := Color("1e3049")
 const BORDER := Color("2c4566")
 const CYAN := Color("55dcff")
+const CYAN_HI := Color("b9f6ff")
 const CYAN_DIM := Color("2c6f8f")
 const ELECTRIC := Color("2f80ff")
 const GOLD := Color("ffc04d")
@@ -189,61 +192,101 @@ static func build_theme() -> Theme:
 	th.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.6))
 
 	# Superficies. Máximo dos niveles de caja (ventana > tarjeta).
-	var panel_sb := sb(Color(PANEL, 0.97), BORDER, CUT, 1, 16)
-	panel_sb.shadow_color = Color(0, 0, 0, 0.5)
-	panel_sb.shadow_size = 14
+	var panel_sb := sb(Color(GLASS, 0.96), Color(BORDER, 0.85), CUT, 1, 16)
+	panel_sb.border_width_top = 2
+	panel_sb.border_color = BORDER.lerp(CYAN, 0.18)
+	panel_sb.shadow_color = Color(CYAN, 0.10)
+	panel_sb.shadow_size = 18
 	th.set_stylebox("panel", "PanelContainer", panel_sb)
 	th.set_stylebox("panel", "Panel", panel_sb)
-	var win := sb(Color(PANEL, 0.985), BORDER, 14, 1, 18)
-	win.border_width_top = 2
-	win.border_color = BORDER.lerp(CYAN, 0.35)
-	win.shadow_color = Color(0, 0, 0, 0.6)
-	win.shadow_size = 22
-	win.content_margin_top = 14
+	var win := sb(Color(Color("07111f"), 0.985), Color(CYAN, 0.5), 14, 1, 18)
+	win.border_width_top = 3
+	win.border_width_left = 2
+	win.border_color = BORDER.lerp(CYAN, 0.58)
+	win.shadow_color = Color(CYAN, 0.16)
+	win.shadow_size = 28
+	win.content_margin_top = 16
 	_variation(th, "GameWindow", "PanelContainer", win)
-	var wh := sb(Color("070e1b"), Color.TRANSPARENT, 8, 0, 8)
-	wh.border_width_bottom = 1
-	wh.border_color = Color(CYAN, 0.35)
+	var wh := sb(Color(Color("091a2b"), 0.92), Color.TRANSPARENT, 8, 0, 8)
+	wh.border_width_bottom = 2
+	wh.border_width_left = 3
+	wh.border_color = Color(CYAN, 0.52)
 	wh.content_margin_left = 12
 	wh.content_margin_top = 6
 	wh.content_margin_bottom = 6
 	_variation(th, "WindowHeader", "PanelContainer", wh)
-	_variation(th, "Card", "PanelContainer", sb(PANEL_2, LINE, CUT, 1, 10))
-	_variation(th, "CardHi", "PanelContainer", accent_sb(Color("0e2238"), LINE, CYAN))
+	_variation(th, "Card", "PanelContainer", accent_sb(Color(GLASS_HI, 0.82), LINE, Color(BORDER, 0.7)))
+	_variation(th, "CardHi", "PanelContainer", accent_sb(Color(Color("0b2638"), 0.92), LINE, CYAN))
 	_variation(th, "CardGold", "PanelContainer", accent_sb(Color("221a0f"), Color("4a3a22"), GOLD))
 	_variation(th, "CardRed", "PanelContainer", accent_sb(Color("2a0f18"), Color("5a2232"), RED))
 	_variation(th, "CardViolet", "PanelContainer", accent_sb(Color("1a1430"), Color("3a2e5e"), PURPLE))
-	_variation(th, "Chip", "PanelContainer", sb(Color(PANEL, 0.9), LINE, CUT_S, 1, 5))
-	var hud_card := sb(Color(BG, 0.82), LINE, CUT, 1, 8)
-	hud_card.border_width_left = 2
-	hud_card.border_color = LINE.lerp(CYAN, 0.25)
+	_variation(th, "Chip", "PanelContainer", sb(Color(GLASS, 0.92), Color(CYAN, 0.24), CUT_S, 1, 5))
+	var hud_card := sb(Color(Color("050d18"), 0.88), Color(CYAN, 0.24), CUT, 1, 9)
+	hud_card.border_width_left = 3
+	hud_card.border_width_top = 2
+	hud_card.border_color = LINE.lerp(CYAN, 0.42)
+	hud_card.shadow_color = Color(CYAN, 0.10)
+	hud_card.shadow_size = 12
 	_variation(th, "HudCard", "PanelContainer", hud_card)
-	var bar := sb(Color(BG, 0.9), Color.TRANSPARENT, 0, 0, 6)
-	bar.border_width_bottom = 1
-	bar.border_color = Color(CYAN, 0.22)
+	# Módulos del puente de mando. Cada superficie tiene una función visual
+	# distinta para evitar que el HUD se lea como una fila de cajas genéricas.
+	var identity_deck := sb(Color(Color("07111f"), 0.97), Color(CYAN, 0.48), CUT, 1, 8)
+	identity_deck.border_width_left = 3
+	identity_deck.border_width_bottom = 2
+	identity_deck.shadow_color = Color(CYAN, 0.14)
+	identity_deck.shadow_size = 12
+	_variation(th, "IdentityDeck", "PanelContainer", identity_deck)
+	var telemetry_deck := sb(Color(Color("050c16"), 0.90), Color(CYAN, 0.20), CUT_S, 1, 5)
+	telemetry_deck.border_width_top = 2
+	telemetry_deck.border_color = Color(CYAN, 0.30)
+	_variation(th, "TelemetryDeck", "PanelContainer", telemetry_deck)
+	var currency_deck := sb(Color(Color("0b1020"), 0.96), Color(PURPLE, 0.30), CUT, 1, 6)
+	currency_deck.border_width_right = 3
+	currency_deck.border_width_bottom = 2
+	currency_deck.shadow_color = Color(PURPLE, 0.12)
+	currency_deck.shadow_size = 10
+	_variation(th, "CurrencyDeck", "PanelContainer", currency_deck)
+	var objective_deck := sb(Color(Color("050d18"), 0.94), Color(CYAN, 0.34), CUT, 1, 10)
+	objective_deck.border_width_left = 4
+	objective_deck.border_width_top = 2
+	objective_deck.shadow_color = Color(CYAN, 0.13)
+	objective_deck.shadow_size = 16
+	_variation(th, "ObjectiveDeck", "PanelContainer", objective_deck)
+	var dock_group := sb(Color(Color("07111e"), 0.96), Color(CYAN, 0.20), CUT_S, 1, 4)
+	dock_group.border_width_top = 2
+	dock_group.content_margin_left = 4
+	dock_group.content_margin_right = 4
+	_variation(th, "DockGroup", "PanelContainer", dock_group)
+	var bar := sb(Color(Color("040a13"), 0.94), Color.TRANSPARENT, 0, 0, 7)
+	bar.border_width_bottom = 2
+	bar.border_color = Color(CYAN, 0.34)
 	bar.set_corner_radius_all(0)
 	_variation(th, "TopBar", "PanelContainer", bar)
-	var dock := sb(Color(BG, 0.9), Color(CYAN, 0.22), CUT, 1, 4)
+	var dock := sb(Color(Color("050d19"), 0.94), Color(CYAN, 0.38), CUT, 1, 5)
+	dock.border_width_top = 2
+	dock.border_width_left = 2
 	dock.content_margin_left = 6
 	dock.content_margin_right = 6
-	dock.shadow_color = Color(0, 0, 0, 0.45)
-	dock.shadow_size = 10
+	dock.shadow_color = Color(CYAN, 0.16)
+	dock.shadow_size = 18
 	_variation(th, "Dock", "PanelContainer", dock)
 	_variation(th, "Clear", "PanelContainer", StyleBoxEmpty.new())
 	_variation(th, "Dim", "PanelContainer", sb(Color(0.0, 0.01, 0.04, 0.74), Color.TRANSPARENT, 0, 0, 0))
 
 	# Botones: rellenos = acción dominante (cian navega/confirma, dorado gasta,
 	# mejora o reclama); tonales = secundarias o peligrosas.
-	_button_style(th, "Button", Color("13223a"), BORDER, TEXT)
-	_button_style(th, "PrimaryButton", CYAN, Color("a8eeff"), Color("041120"), ELECTRIC)
-	_button_style(th, "GoldButton", GOLD, Color("ffe1a1"), Color("1c1204"), AMBER)
+	_button_style(th, "Button", Color(Color("10243a"), 0.94), Color(CYAN, 0.34), TEXT)
+	_button_style(th, "PrimaryButton", Color("123f55"), CYAN_HI, CYAN_HI, ELECTRIC)
+	_button_style(th, "GoldButton", Color("4b3512"), Color("ffe1a1"), Color("ffe7ae"), AMBER)
 	_button_style(th, "DangerButton", Color("2c111a"), Color("7a2b3c"), RED)
 	_button_style(th, "GreenButton", Color("0e2a22"), Color("2c6b52"), GREEN)
-	_button_style(th, "GhostButton", Color(PANEL, 0.6), LINE, TEXT_DIM)
-	_button_style(th, "TabButton", Color("0a1323"), LINE, TEXT_DIM)
+	_button_style(th, "GhostButton", Color(GLASS, 0.62), Color(CYAN, 0.20), TEXT_DIM)
+	_button_style(th, "TabButton", Color(Color("071522"), 0.92), Color(CYAN, 0.28), TEXT_DIM)
+	_button_style(th, "CommandButton", Color(Color("091726"), 0.96), Color(CYAN, 0.22), TEXT_DIM)
+	_button_style(th, "FeatureButton", Color(Color("07111d"), 0.93), Color(CYAN, 0.18), TEXT)
 	_nav_button_style(th)
 	_tab_active_style(th)
-	for v: String in ["PrimaryButton", "GoldButton", "DangerButton", "GreenButton", "GhostButton", "TabButton", "TabActive", "NavButton"]:
+	for v: String in ["PrimaryButton", "GoldButton", "DangerButton", "GreenButton", "GhostButton", "TabButton", "CommandButton", "FeatureButton", "TabActive", "NavButton"]:
 		th.set_type_variation(v, "Button")
 	th.set_font("font", "Button", font("game"))
 	th.set_font_size("font_size", "Button", 19)
@@ -304,24 +347,31 @@ static func _variation(th: Theme, name: String, base: String, style: StyleBox) -
 ## botones rellenos (si no se da, se oscurece el fondo). Presionado: el
 ## contenido baja 2 px (sensación física) sin mover el botón.
 static func _button_style(th: Theme, type: String, bg: Color, border: Color, fg: Color, press: Color = Color.TRANSPARENT) -> void:
-	var filled: bool = bg.get_luminance() > 0.4
+	var filled: bool = type in ["PrimaryButton", "GoldButton"]
 	var normal := sb(bg, border, CUT_S, 1, 8)
-	normal.border_width_bottom = 2
+	normal.border_width_left = 2
+	normal.border_width_bottom = 3
 	normal.border_color = border
+	normal.shadow_color = Color(border, 0.10)
+	normal.shadow_size = 6
 	var hover: StyleBoxFlat
 	var pressed: StyleBoxFlat
 	if filled:
 		hover = sb(bg.lightened(0.14), border.lightened(0.2), CUT_S, 1, 8)
 		hover.border_width_bottom = 2
-		hover.shadow_color = Color(bg, 0.35)
-		hover.shadow_size = 8
+		hover.border_width_left = 2
+		hover.shadow_color = Color(border, 0.32)
+		hover.shadow_size = 12
 		var pc: Color = press if press.a > 0.0 else bg.darkened(0.2)
 		pressed = sb(bg.lerp(pc, 0.45), border, CUT_S, 1, 8)
 	else:
 		var accent: Color = fg if fg != TEXT and fg != TEXT_DIM else CYAN
 		hover = sb(bg.lerp(accent, 0.1), border.lerp(accent, 0.6), CUT_S, 1, 8)
 		hover.border_width_bottom = 2
+		hover.border_width_left = 2
 		pressed = sb(bg.lerp(accent, 0.2), accent, CUT_S, 1, 8)
+	pressed.border_width_left = 2
+	pressed.border_width_bottom = 3
 	pressed.content_margin_top += 2
 	pressed.content_margin_bottom -= 2
 	th.set_stylebox("normal", type, normal)
@@ -345,8 +395,11 @@ static func _button_style(th: Theme, type: String, bg: Color, border: Color, fg:
 ## y el texto de las fichas con varias líneas sigue siendo legible.
 static func _tab_active_style(th: Theme) -> void:
 	var t: String = "TabActive"
-	var n := sb(Color("0f2c48"), CYAN, CUT_S, 1, 8)
+	var n := sb(Color("0b2b42"), CYAN, CUT_S, 1, 8)
 	n.border_width_bottom = 3
+	n.border_width_left = 2
+	n.shadow_color = Color(CYAN, 0.18)
+	n.shadow_size = 10
 	var h := sb(Color("133657"), CYAN, CUT_S, 1, 8)
 	h.border_width_bottom = 3
 	var p := sb(Color("0c2238"), CYAN, CUT_S, 1, 8)
@@ -372,11 +425,13 @@ static func _nav_button_style(th: Theme) -> void:
 	var normal := StyleBoxEmpty.new()
 	normal.content_margin_left = 6
 	normal.content_margin_right = 6
-	var hover := sb(Color(CYAN, 0.08), Color.TRANSPARENT, CUT_S, 0, 6)
-	hover.border_width_bottom = 2
+	var hover := sb(Color(CYAN, 0.10), Color.TRANSPARENT, CUT_S, 0, 6)
+	hover.border_width_bottom = 3
 	hover.border_color = Color(CYAN, 0.7)
-	var pressed := sb(Color(CYAN, 0.16), Color.TRANSPARENT, CUT_S, 0, 6)
-	pressed.border_width_bottom = 2
+	hover.shadow_color = Color(CYAN, 0.16)
+	hover.shadow_size = 10
+	var pressed := sb(Color(CYAN, 0.20), Color.TRANSPARENT, CUT_S, 0, 6)
+	pressed.border_width_bottom = 3
 	pressed.border_color = CYAN
 	th.set_stylebox("normal", t, normal)
 	th.set_stylebox("hover", t, hover)

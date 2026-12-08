@@ -72,7 +72,23 @@ func setup(game_node: Node) -> void:
 	_build_popup()
 	_build_hint()
 	GameClient.player_updated.connect(refresh)
+	resized.connect(queue_redraw)
 	refresh()
+	queue_redraw()
+
+
+## Marco persistente de puente de mando. Es decorativo y no captura entrada.
+## Refuerza los bordes funcionales sin cubrir el mapa con otro panel completo.
+func _draw() -> void:
+	var s: Vector2 = size
+	var c := Color(UI.CYAN, 0.42)
+	var faint := Color(UI.CYAN, 0.12)
+	draw_line(Vector2(0, 74), Vector2(0, 116), c, 2.0)
+	draw_line(Vector2(0, 116), Vector2(10, 126), c, 2.0)
+	draw_line(Vector2(s.x, 74), Vector2(s.x, 116), c, 2.0)
+	draw_line(Vector2(s.x, 116), Vector2(s.x - 10, 126), c, 2.0)
+	draw_line(Vector2(122, s.y - 2), Vector2(s.x * 0.34, s.y - 2), faint, 1.0)
+	draw_line(Vector2(s.x * 0.66, s.y - 2), Vector2(s.x - 186, s.y - 2), faint, 1.0)
 
 
 # ---------------------------------------------------------------- construcción
@@ -80,35 +96,43 @@ func setup(game_node: Node) -> void:
 func _build_top() -> void:
 	top_bar = UI.panel("TopBar")
 	add_child(top_bar)
-	var h := UI.hbox(UI.SP_M)
+	var h := UI.hbox(8)
 	top_bar.add_child(h)
-	# Retrato del Comandante en marco con chaflán (abre su ficha).
+	# Identidad: módulo propio, no mezclado con la telemetría de carga.
+	var identity := UI.panel("IdentityDeck")
+	identity.custom_minimum_size.x = 232
+	h.add_child(identity)
+	var identity_row := UI.hbox(8)
+	identity.add_child(identity_row)
 	var av_btn := Button.new()
 	UI.click(av_btn)
 	av_btn.flat = true
-	av_btn.custom_minimum_size = Vector2(56, 56)
+	av_btn.custom_minimum_size = Vector2(52, 52)
 	av_btn.focus_mode = Control.FOCUS_NONE
 	var frame := PanelContainer.new()
-	var fs := UI.sb(Color("0d1a2e"), Color(UI.CYAN, 0.75), UI.CUT, 2, 2)
+	var fs := UI.sb(Color("071421"), Color(UI.CYAN, 0.78), UI.CUT, 2, 2)
+	fs.border_width_bottom = 3
 	frame.add_theme_stylebox_override("panel", fs)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UI.full_rect(frame)
 	av_btn.add_child(frame)
-	avatar_rect = UI.image(null, Vector2(50, 50))
+	avatar_rect = UI.image(null, Vector2(46, 46))
 	frame.add_child(avatar_rect)
 	av_btn.pressed.connect(func() -> void: game.open_panel("commander"))
 	av_btn.tooltip_text = U.t("Comandante: nivel, Protocolos de Mando y prisioneros")
-	h.add_child(av_btn)
+	identity_row.add_child(av_btn)
 	var nv := UI.vbox(0)
-	nv.custom_minimum_size.x = 170
-	name_label = UI.label("", 17, UI.TEXT, "bold")
+	nv.custom_minimum_size.x = 154
+	name_label = UI.label("", 16, UI.TEXT, "bold")
 	nv.alignment = BoxContainer.ALIGNMENT_CENTER
 	name_label.clip_text = true
-	power_label = UI.label("", 14, UI.CYAN, "semibold")
+	power_label = UI.label("", 13, UI.CYAN, "semibold")
 	power_label.clip_text = true
 	nv.add_child(name_label)
 	nv.add_child(power_label)
-	h.add_child(nv)
+	identity_row.add_child(nv)
+
+	# Telemetría: instrumentos verticales dentro de una única superficie clicable.
 	var strip_btn := Button.new()
 	UI.click(strip_btn)
 	strip_btn.flat = true
@@ -116,45 +140,60 @@ func _build_top() -> void:
 	strip_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	strip_btn.pressed.connect(func() -> void: game.open_panel("elements"))
 	h.add_child(strip_btn)
-	var strip := UI.hbox(2)
-	UI.full_rect(strip)
-	strip_btn.add_child(strip)
-	# Elementos de minería: tira ligera, sin cajas (se leen como un bloque).
+	var telemetry := UI.panel("TelemetryDeck")
+	telemetry.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.full_rect(telemetry)
+	strip_btn.add_child(telemetry)
+	var telemetry_v := UI.vbox(1)
+	telemetry.add_child(telemetry_v)
+	var telemetry_head := UI.hbox(4)
+	telemetry_head.add_child(UI.label(U.t("TELEMETRÍA DE CARGA"), 13, UI.CYAN, "bold"))
+	telemetry_head.add_child(UI.spacer())
+	telemetry_head.add_child(UI.label("ELEMENTOS // 10", 13, UI.TEXT_MUTED, "semibold"))
+	telemetry_v.add_child(telemetry_head)
+	var strip := UI.hbox(0)
+	telemetry_v.add_child(strip)
 	for id: String in TOP_RES:
-		var chip := UI.hbox(3)
-		chip.custom_minimum_size.x = 56
+		var chip := UI.vbox(0, BoxContainer.ALIGNMENT_CENTER)
+		chip.custom_minimum_size.x = 43
 		chip.alignment = BoxContainer.ALIGNMENT_CENTER
 		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		chip.add_child(UI.icon(UI.res_icon_name(id), 19))
-		var l := UI.label("0", 15, UI.TEXT, "semibold")
+		var ico := UI.icon(UI.res_icon_name(id), 16)
+		ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		chip.add_child(ico)
+		var l := UI.label("0", 13, UI.TEXT, "semibold")
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		chip.add_child(l)
 		res_labels[id] = l
 		strip.add_child(chip)
-	strip.add_child(UI.spacer(false, Vector2(6, 0)))
-	# Monedas: cápsulas con su color de significado (dorado = créditos,
-	# violeta = Materia Oscura premium, cian = energía, rojo = plasma).
+
+	# Núcleo energético/económico: matriz 2x2 separada de los materiales.
+	var currency := UI.panel("CurrencyDeck")
+	currency.custom_minimum_size.x = 188
+	h.add_child(currency)
+	var currency_v := UI.vbox(1)
+	currency.add_child(currency_v)
+	currency_v.add_child(UI.label(U.t("NÚCLEO DE NAVE"), 13, UI.PURPLE, "bold"))
+	var currency_grid := GridContainer.new()
+	currency_grid.columns = 2
+	currency_grid.add_theme_constant_override("h_separation", 4)
+	currency_grid.add_theme_constant_override("v_separation", 2)
+	currency_v.add_child(currency_grid)
 	var cur_col: Dictionary = {"credits": UI.GOLD, "dark_matter": UI.PURPLE, "energy": UI.CYAN, "plasma": UI.RED}
 	for id: String in TOP_CUR:
 		var col: Color = cur_col.get(id, UI.TEXT)
-		var cap := PanelContainer.new()
-		var cs := UI.sb(Color(col, 0.08), Color(col, 0.35), UI.CUT_S, 1, 3)
-		cs.content_margin_left = 6
-		cs.content_margin_right = 8
-		cap.add_theme_stylebox_override("panel", cs)
-		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var ch := UI.hbox(4)
-		ch.add_child(UI.icon(UI.res_icon_name(id), 20))
-		var l := UI.label("0", 16, col.lerp(UI.TEXT, 0.25), "bold")
+		ch.custom_minimum_size.x = 84
+		ch.add_child(UI.icon(UI.res_icon_name(id), 17))
+		var l := UI.label("0", 14, col.lerp(UI.TEXT, 0.22), "bold")
 		ch.add_child(l)
-		cap.add_child(ch)
 		res_labels[id] = l
-		strip.add_child(cap)
+		currency_grid.add_child(ch)
 
 
 func _build_mission_card() -> void:
-	mission_card = UI.panel("HudCard")
-	mission_card.custom_minimum_size = Vector2(300, 0)
+	mission_card = UI.panel("ObjectiveDeck")
+	mission_card.custom_minimum_size = Vector2(318, 0)
 	add_child(mission_card)
 
 
@@ -174,17 +213,23 @@ func _build_fleet_panel() -> void:
 
 
 func _build_bottom() -> void:
-	# Botón principal de navegación Nave <-> Mapa: el más visible del HUD.
+	# Selector de teatro: control de mando independiente del dock de sistemas.
 	toggle_btn = Button.new()
 	UI.click(toggle_btn)
 	toggle_btn.focus_mode = Control.FOCUS_NONE
-	toggle_btn.custom_minimum_size = Vector2(108, 72)
-	toggle_btn.theme_type_variation = "TabButton"
-	var tn := UI.sb(Color(UI.BG, 0.9), Color(UI.CYAN, 0.8), UI.CUT, 2, 0)
+	toggle_btn.custom_minimum_size = Vector2(126, 76)
+	toggle_btn.theme_type_variation = "CommandButton"
+	var tn := UI.sb(Color(UI.BG, 0.94), Color(UI.CYAN, 0.72), UI.CUT, 2, 0)
+	tn.border_width_left = 4
+	tn.border_width_bottom = 3
 	var th := UI.sb(Color("0f2a40"), UI.CYAN, UI.CUT, 2, 0)
+	th.border_width_left = 4
+	th.border_width_bottom = 3
 	th.shadow_color = Color(UI.CYAN, 0.25)
 	th.shadow_size = 10
 	var tp := UI.sb(Color("15405c"), UI.CYAN, UI.CUT, 2, 0)
+	tp.border_width_left = 4
+	tp.border_width_bottom = 3
 	toggle_btn.add_theme_stylebox_override("normal", tn)
 	toggle_btn.add_theme_stylebox_override("hover", th)
 	toggle_btn.add_theme_stylebox_override("pressed", tp)
@@ -195,35 +240,51 @@ func _build_bottom() -> void:
 		else:
 			game.show_base())
 	add_child(toggle_btn)
-	var tv := UI.vbox(2, BoxContainer.ALIGNMENT_CENTER)
+	var tv := UI.vbox(1, BoxContainer.ALIGNMENT_CENTER)
 	UI.full_rect(tv)
 	toggle_btn.add_child(tv)
-	var ti := UI.icon("ui_map", 28, UI.CYAN)
+	var ti := UI.icon("ui_map", 30, UI.CYAN)
 	ti.name = "Icon"
 	ti.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tv.add_child(ti)
-	toggle_label = UI.label(U.t("MAPA"), 15, UI.TEXT, "title")
+	toggle_label = UI.label(U.t("MAPA"), 14, UI.TEXT, "title")
 	toggle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tv.add_child(toggle_label)
 
-	# Barra de navegación: una sola placa (Dock) con botones sin caja.
+	# Dock modular: cada dominio tiene su propia placa y jerarquía.
 	menu_bar = UI.panel("Dock")
 	add_child(menu_bar)
-	menu_row = UI.hbox(2)
+	menu_row = UI.hbox(6)
 	menu_bar.add_child(menu_row)
-	for entry: Array in [["missions", U.t("Misiones"), "ui_missions"], ["reports", U.t("Informes"), "ui_reports"], ["alliance", U.t("Alianza"), "ui_alliance"], ["galaxy", U.t("Galaxia"), "ui_galaxy"], ["shop", U.t("Tienda"), "ui_shop"], ["inventory", U.t("Objetos"), "ui_inventory"], ["lab", U.t("Laboratorio"), "ui_lab"], ["settings", U.t("Menú"), "ui_settings"]]:
+	_add_dock_group(U.t("OPERACIONES"), [["missions", U.t("Misiones"), "ui_missions"], ["reports", U.t("Informes"), "ui_reports"]])
+	_add_dock_group(U.t("SECTOR"), [["alliance", U.t("Alianza"), "ui_alliance"], ["galaxy", U.t("Galaxia"), "ui_galaxy"]])
+	_add_dock_group(U.t("ARSENAL"), [["shop", U.t("Tienda"), "ui_shop"], ["inventory", U.t("Objetos"), "ui_inventory"], ["lab", U.t("Laboratorio"), "ui_lab"]])
+	_add_dock_group(U.t("SISTEMA"), [["settings", U.t("Menú"), "ui_settings"]])
+
+
+func _add_dock_group(title: String, entries: Array) -> void:
+	var group := UI.panel("DockGroup")
+	var group_v := UI.vbox(0)
+	group.add_child(group_v)
+	var heading := UI.label(title, 13, UI.CYAN_DIM, "bold")
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	group_v.add_child(heading)
+	var row := UI.hbox(1)
+	group_v.add_child(row)
+	for entry: Array in entries:
 		var b := Button.new()
 		UI.click(b)
-		b.theme_type_variation = "NavButton"
+		b.theme_type_variation = "CommandButton"
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(88, 60)
-		var v := UI.vbox(3, BoxContainer.ALIGNMENT_CENTER)
+		b.custom_minimum_size = Vector2(76, 54)
+		var v := UI.vbox(0, BoxContainer.ALIGNMENT_CENTER)
 		UI.full_rect(v)
-		var ic := UI.icon(entry[2], 25, UI.CYAN)
+		var ic := UI.icon(entry[2], 23, UI.CYAN)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(ic)
 		var l := UI.label(entry[1], 13, UI.TEXT_DIM, "semibold")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.clip_text = true
 		v.add_child(l)
 		b.add_child(v)
 		var key: String = entry[0]
@@ -233,15 +294,16 @@ func _build_bottom() -> void:
 			else:
 				game.open_panel(key))
 		var bd := UI.badge("!", UI.RED)
-		bd.position = Vector2(62, 0)
+		bd.position = Vector2(54, -3)
 		bd.visible = false
 		b.add_child(bd)
 		menu_badges[key] = bd
-		menu_row.add_child(b)
+		row.add_child(b)
+	menu_row.add_child(group)
 
 
-## Columna de accesos destacados (estilo Lords Mobile): bono diario, eventos…
-## Cada acceso lleva el color de su significado en el icono y la base.
+## Rail de transmisiones: acciones secundarias compactas, legibles y distintas
+## del dock de navegación principal.
 func _build_features() -> void:
 	feature_bar = GridContainer.new()
 	feature_bar.columns = 1
@@ -256,31 +318,36 @@ func add_feature(key: String, text: String, icon_name: String, col: Color) -> vo
 	var b := Button.new()
 	UI.click(b)
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(80, 54)
-	b.theme_type_variation = "NavButton"
-	var n := UI.sb(Color(UI.BG, 0.82), Color(col, 0.3), UI.CUT_S, 1, 4)
+	b.custom_minimum_size = Vector2(136, 46)
+	b.theme_type_variation = "FeatureButton"
+	var n := UI.sb(Color(UI.BG, 0.80), Color(col, 0.34), UI.CUT_S, 0, 4)
+	n.border_width_left = 2
 	n.border_width_bottom = 2
-	n.border_color = Color(col, 0.55)
-	var hv := UI.sb(Color(col, 0.14), Color(col, 0.8), UI.CUT_S, 1, 4)
+	var hv := UI.sb(Color(col, 0.12), Color(col, 0.75), UI.CUT_S, 0, 4)
+	hv.border_width_left = 3
 	hv.border_width_bottom = 2
-	var pr := UI.sb(Color(col, 0.24), col, UI.CUT_S, 1, 4)
+	hv.shadow_color = Color(col, 0.18)
+	hv.shadow_size = 10
+	var pr := UI.sb(Color(col, 0.22), col, UI.CUT_S, 0, 4)
+	pr.border_width_left = 3
 	pr.border_width_bottom = 2
 	b.add_theme_stylebox_override("normal", n)
 	b.add_theme_stylebox_override("hover", hv)
 	b.add_theme_stylebox_override("pressed", pr)
 	b.add_theme_stylebox_override("hover_pressed", pr)
-	var v := UI.vbox(0, BoxContainer.ALIGNMENT_CENTER)
-	UI.full_rect(v)
-	b.add_child(v)
-	var ic := UI.icon(icon_name, 23, col.lerp(UI.TEXT, 0.15))
-	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(ic)
+	var row := UI.hbox(8)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	UI.full_rect(row)
+	b.add_child(row)
+	var ic := UI.icon(icon_name, 22, col.lerp(UI.TEXT, 0.15))
+	row.add_child(ic)
 	var l := UI.label(text, 13, UI.TEXT, "semibold")
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	row.add_child(UI.label("›", 18, col, "bold"))
 	b.pressed.connect(func() -> void: game.open_panel(key))
 	var bd := UI.badge("!", UI.RED)
-	bd.position = Vector2(56, -4)
+	bd.position = Vector2(112, -4)
 	bd.visible = false
 	b.add_child(bd)
 	feature_badges[key] = bd
@@ -331,7 +398,7 @@ func _build_incoming() -> void:
 
 
 func _build_popup() -> void:
-	popup = UI.panel("")
+	popup = UI.panel("CardHi")
 	popup.visible = false
 	popup.custom_minimum_size = Vector2(520, 0)
 	add_child(popup)
@@ -369,24 +436,29 @@ func _layout() -> void:
 	top_bar.size = Vector2(s.x, 0)
 	var top_h: float = top_bar.size.y
 	mission_card.position = Vector2(10, top_h + 10)
-	mission_card.size = Vector2(300, 0)
+	mission_card.size = Vector2(318, 0)
 	fleet_panel.visible = not (GameClient.me.get("fleets", []) as Array).is_empty() or not in_base
 	fleet_panel.position = Vector2(s.x - fleet_panel.size.x - 10, top_h + 10)
 	fleet_panel.size = Vector2(280, 0)
-	toggle_btn.position = Vector2(14, s.y - toggle_btn.size.y - 12)
+	var bottom_y: float = s.y - 10.0 - _bottom_inset()
+	toggle_btn.position = Vector2(14, bottom_y - toggle_btn.size.y)
 	feature_bar.position = Vector2(10, mission_card.position.y + mission_card.size.y + 12)
 	# Una columna si cabe; si no (pantallas bajas), dos o tres columnas.
 	var room_h: float = toggle_btn.position.y - 4 - feature_bar.position.y
 	var n: int = feature_bar.get_child_count()
 	var cols: int = 1
-	while cols < 3 and (ceili(float(n) / cols) * 62 - 8) > room_h:
+	while cols < 3 and (ceili(float(n) / cols) * 54 - 8) > room_h:
 		cols += 1
 	feature_bar.columns = cols
 	feature_bar.size = feature_bar.get_combined_minimum_size()
 	feature_bar.visible = feature_bar.position.y + feature_bar.size.y < toggle_btn.position.y - 4
 	var mb: Vector2 = menu_bar.get_combined_minimum_size()
 	menu_bar.size = mb
-	menu_bar.position = Vector2((s.x - mb.x) / 2.0, s.y - mb.y - 10)
+	var dock_x: float = (s.x - mb.x) / 2.0
+	if not in_base:
+		dock_x = minf(dock_x, s.x - 192.0 - mb.x)
+	dock_x = maxf(dock_x, toggle_btn.position.x + toggle_btn.size.x + 10.0)
+	menu_bar.position = Vector2(dock_x, bottom_y - mb.y)
 	menu_bar.visible = not popup.visible and Time.get_ticks_msec() - _popup_hidden_ms >= MENU_REAPPEAR_MS
 	minimap.visible = not in_base
 	coords_chip.visible = not in_base

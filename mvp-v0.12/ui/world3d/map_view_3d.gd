@@ -116,6 +116,7 @@ func _ring_mesh(col: Color, dashes: float, size: float) -> MeshInstance3D:
 	m.shader = RING
 	m.set_shader_parameter("color", col)
 	m.set_shader_parameter("dashes", dashes)
+	m.set_shader_parameter("motion", 1.0 if UI.Motion.enabled() else 0.0)
 	mi.material_override = m
 	mi.scale = Vector3.ONE * size
 	add_child(mi)
@@ -252,8 +253,7 @@ func _build_terrain() -> void:
 			root.add_child(l2)
 		elif t["kind"] == "planet":
 			var pn := MeshInstance3D.new()
-			pn.mesh = Kit.planet(Color(str(t.get("color", "#8888ff"))))
-			pn.material_override = Kit.material(0.0)
+			pn.mesh = Kit.visual_planet(str(t.get("id", "")))
 			pn.scale = Vector3.ONE * r * 0.42
 			pn.position = Vector3(p.x, r * 0.42 + 0.5, p.y)
 			var zone := _ring_mesh(Color(str(t.get("color", "#8888ff"))), 24.0, r * 2.2)

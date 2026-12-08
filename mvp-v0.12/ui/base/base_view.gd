@@ -61,7 +61,7 @@ func setup(game_node: Node) -> void:
 ## Borde inferior (en pantalla) de la barra de colas: desde ahí hacia abajo la
 ## cubierta 3D queda libre de paneles.
 func _update_view_btn() -> void:
-	_view_btn.text = U.t("Vista 3D") if game.side_view else U.t("Vista lateral")
+	_view_btn.text = U.t("Vista superior") if game.side_view else U.t("Vista lateral")
 
 
 func free_area_top() -> float:

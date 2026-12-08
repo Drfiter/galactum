@@ -6,6 +6,7 @@ const U = preload("res://shared/util.gd")
 
 const UI = preload("res://ui/ui.gd")
 const BG_SHADER = preload("res://assets/shaders/space_bg.gdshader")
+const BRIDGE_BG = preload("res://assets/art/title_bridge_2026.png")
 const AVATARS: Array = ["p01", "p05", "p03", "p06", "p09", "p13", "p21", "p27", "p44", "p40"]
 const SETTINGS_PATH: String = "user://settings.cfg"
 
@@ -34,6 +35,21 @@ func _ready() -> void:
 	_bg_mat.set_shader_parameter("grid_alpha", 0.0)
 	bg.material = _bg_mat
 	add_child(bg)
+	# Portada 0.12.10: el jugador entra desde un puente de mando real, no desde
+	# un fondo espacial abstracto. La imagen no contiene texto ni controles.
+	var bridge := TextureRect.new()
+	UI.full_rect(bridge)
+	bridge.texture = BRIDGE_BG
+	bridge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bridge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bridge.modulate = Color(0.72, 0.82, 0.96, 0.78)
+	bridge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bridge)
+	var veil := ColorRect.new()
+	UI.full_rect(veil)
+	veil.color = Color(0.01, 0.025, 0.07, 0.38)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(veil)
 	var deco := Control.new()
 	UI.full_rect(deco)
 	deco.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -80,13 +96,20 @@ func _ready() -> void:
 	var left := UI.vbox(8, BoxContainer.ALIGNMENT_CENTER)
 	left.custom_minimum_size.x = 460
 	root.add_child(left)
-	left.add_child(UI.image(UI.icon_tex("logo_mark"), Vector2(70, 70)))
+	left.add_child(UI.image(UI.icon_tex("logo_mark"), Vector2(98, 98)))
 	var title := UI.label("GALACTUM", 58, UI.TEXT, "title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(title)
 	var sub := UI.label(U.t("ESTRATEGIA ESPACIAL MASIVA"), 18, UI.CYAN, "semibold")
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(sub)
+	var uplink := UI.panel("Chip")
+	uplink.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var uh := UI.hbox(8)
+	uh.add_child(UI.icon("ui_sensors", 20, UI.GREEN))
+	uh.add_child(UI.label(U.t("ENLACE TÁCTICO // SISTEMA LOCAL"), 13, UI.GREEN, "semibold"))
+	uplink.add_child(uh)
+	left.add_child(uplink)
 
 	var card := UI.panel("")
 	card.custom_minimum_size = Vector2(480, 0)
@@ -94,7 +117,11 @@ func _ready() -> void:
 	root.add_child(card)
 	var v := UI.vbox(12)
 	card.add_child(v)
-	v.add_child(UI.label(U.t("IDENTIDAD DEL COMANDANTE"), 19, UI.CYAN, "semibold"))
+	var access := UI.hbox(8)
+	access.add_child(UI.label(U.t("ACCESO DE MANDO"), 19, UI.CYAN, "title"))
+	access.add_child(UI.spacer())
+	access.add_child(UI.label("UPLINK // 01", 13, UI.PURPLE, "semibold"))
+	v.add_child(access)
 	_name = LineEdit.new()
 	_name.placeholder_text = U.t("Nombre del comandante")
 	_name.max_length = 18
@@ -188,7 +215,8 @@ func _ready() -> void:
 	v.add_child(_remote_box)
 	_status = UI.label("", 14, UI.GOLD)
 	v.add_child(_status)
-	var foot := UI.label(U.t("v0.12 MVP  ·  Proyecto de Título (APT) · Duoc UC 2026"), 13, UI.TEXT_MUTED)
+	var version: String = str(ProjectSettings.get_setting("application/config/version"))
+	var foot := UI.label("v%s  ·  COMMAND BRIDGE BUILD  ·  Duoc UC 2026" % version, 13, UI.TEXT_MUTED)
 	foot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	foot.offset_left = 24
 	foot.offset_top = -30
@@ -223,12 +251,22 @@ func _draw_deco(c: Control) -> void:
 	var radius: float = minf(s.x * 0.21, s.y * 0.39)
 	for ratio: float in [0.78, 1.0, 1.24]:
 		c.draw_arc(center, radius * ratio, 0, TAU, 128, Color(UI.CYAN, 0.13), 1.0, true)
+	# RetÃ­cula central y segmentos de telemetrÃ­a: la marca se lee como un
+	# instrumento del puente, no como un logotipo flotando sobre estrellas.
+	c.draw_line(center - Vector2(radius * 1.05, 0), center - Vector2(radius * 0.48, 0), Color(UI.CYAN, 0.22), 1.0)
+	c.draw_line(center + Vector2(radius * 0.48, 0), center + Vector2(radius * 1.05, 0), Color(UI.CYAN, 0.22), 1.0)
+	c.draw_line(center - Vector2(0, radius * 1.05), center - Vector2(0, radius * 0.48), Color(UI.CYAN, 0.18), 1.0)
+	c.draw_line(center + Vector2(0, radius * 0.48), center + Vector2(0, radius * 1.05), Color(UI.CYAN, 0.18), 1.0)
 	for i: int in range(72):
 		var dir := Vector2.from_angle(float(i) / 72.0 * TAU)
 		var mark: float = 12.0 if i % 6 == 0 else 4.0
 		c.draw_line(center + dir * radius, center + dir * (radius + mark), Color(UI.CYAN, 0.30), 1.0, true)
 	c.draw_arc(center, radius * 1.24, -2.7, -1.65, 42, Color(UI.CYAN, 0.48), 2.0, true)
 	c.draw_arc(center, radius * 1.24, 0.42, 1.30, 42, Color(UI.CYAN, 0.36), 2.0, true)
+	c.draw_arc(center, radius * 1.08, -0.32, 0.28, 28, Color(UI.PURPLE, 0.52), 3.0, true)
+	for i: int in range(5):
+		var bx: float = 28.0 + i * 14.0
+		c.draw_rect(Rect2(bx, 75, 8, 2), Color(UI.CYAN, 0.68 - i * 0.09))
 	for y: float in [58.0, s.y - 39.0]:
 		c.draw_line(Vector2(24, y), Vector2(s.x - 24, y), Color(UI.BORDER, 0.75))
 		c.draw_line(Vector2(24, y), Vector2(116, y), Color(UI.CYAN, 0.64), 2.0)

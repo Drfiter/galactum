@@ -296,6 +296,31 @@ No construir sistemas adicionales únicamente porque podrían ser útiles en el 
 
 ---
 
+## Dirección de arte, HUD y animación
+
+Aplicar estas pautas a las tareas de interfaz de Galactum. Partir de [UI_SISTEMA_DISENO.md](mvp-v0.12/docs/UI_SISTEMA_DISENO.md) y comprobar cómo está implementado el elemento antes de proponer cambios.
+
+### Dirección de arte de la interfaz
+
+- Diseñar la UI como una consola holográfica de puente de mando. Aplicar el efecto cyberpunk al radar, la selección y las transiciones. Dar fondos sólidos y contraste suficiente a las cifras, el texto y las acciones.
+- Reusar la paleta semántica, la tipografía, los chaflanes y la escala de espaciado del tema. Comunicar los estados críticos mediante texto o iconos además del color.
+- Revisar la jerarquía sobre una escena real. Para el mapa con un asteroide seleccionado, comprobar que se distinguen la nave propia, el objetivo y la acción «Minar». Comparar los estados de exploración, selección y alerta.
+
+### Implementación del HUD en Godot
+
+- Reusar el tema de `mvp-v0.12/ui/ui.gd` y los componentes de HUD existentes. Usar `Control`, contenedores y GDScript tipado. Conectar la presentación al estado real de la partida y respetar las acciones disponibles.
+- Validar el foco y la captura de entrada por capa. Al pulsar una acción, evitar que el toque llegue también al mapa. Las capas decorativas deben permitir los gestos de desplazamiento y zoom.
+- Comprobar legibilidad, recortes y objetivos táctiles en escritorio y en formatos Android horizontales compactos y panorámicos. Revisar español e inglés cuando el elemento esté traducido. Usar las pruebas existentes y las capturas de `mvp-v0.12/tests/shots_ui.tscn` cuando cubran el cambio.
+
+### Animación y shaders de interfaz
+
+- Reusar las transiciones de `mvp-v0.12/ui/motion.gd` y respetar la opción Animaciones reducidas. Asociar cada efecto a un estado o evento perceptible, como una selección, una confirmación o una alerta. Mantener legibles los estados con los efectos desactivados.
+- Acotar los shaders a su panel, radar o marcador. Comprobar el renderer vigente, cancelar las transiciones al cambiar de objetivo o cerrar la vista y evitar que las capas ocultas sigan actualizándose.
+- Comparar la interacción y el coste del efecto con una escena real. Indicar qué se verificó en Windows y en un dispositivo Android. Cuando se mida el rendimiento, registrar el dispositivo y el tiempo de frame observado.
+
+---
+
+
 ## Prioridad
 
 La prioridad absoluta es:

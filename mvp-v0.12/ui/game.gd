@@ -41,7 +41,7 @@ var map_view: Node3D
 var deck: Node            # vista de la nave en uso (lateral o 3D)
 var deck_3d: Node3D
 var deck_side: Node3D
-var side_view: bool = true  # vista lateral por defecto; se recuerda en settings.cfg
+var side_view: bool = false  # las instalaciones se abren desde arriba
 var hud: Control
 var base_view: Control
 var modal_root: Control
@@ -70,7 +70,7 @@ func _ready() -> void:
 	add_child(deck_side)
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) == OK:
-		side_view = bool(cfg.get_value("view", "ship_side", true))
+		side_view = bool(cfg.get_value("view", "installations_side", false))
 	deck = deck_side if side_view else deck_3d
 	for d: Node in [deck_3d, deck_side]:
 		d.room_tapped.connect(func(id: String) -> void: open_panel("room", {"room": id}))
@@ -334,7 +334,7 @@ func set_side_view(on: bool) -> void:
 	side_view = on
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS_PATH)
-	cfg.set_value("view", "ship_side", on)
+	cfg.set_value("view", "installations_side", on)
 	cfg.save(SETTINGS_PATH)
 	var was_base: bool = base_view.visible
 	deck.activate(false)

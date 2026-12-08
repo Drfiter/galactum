@@ -28,6 +28,7 @@ var _route_mat: ShaderMaterial
 var _beam: MeshInstance3D
 var _t: float = 0.0
 var _seed: float = 0.0
+var _idle_heading: float = 0.0
 var routes_root: Node3D
 var labels_visible: bool = true
 
@@ -58,6 +59,13 @@ func setup(e: Dictionary, routes: Node3D) -> void:
 	_t = _seed * 10.0
 	model = Node3D.new()
 	add_child(model)
+	if kind == "base" or kind == "xenoform":
+		_idle_heading = _seed * TAU
+		model.rotation.y = _idle_heading
+	if kind == "base" and str(e.get("state", "")) == "TRAVELING":
+		var direction: Vector2 = _travel_direction(e)
+		if direction.length_squared() > 0.01:
+			model.rotation.y = atan2(-direction.x, -direction.y)
 	var shadow := MeshInstance3D.new()
 	shadow.mesh = Kit.quad(Vector2(1, 1))
 	shadow.material_override = _shadow_material()
@@ -73,6 +81,7 @@ func setup(e: Dictionary, routes: Node3D) -> void:
 			rm.shader = RING
 			rm.set_shader_parameter("dashes", 10.0)
 			rm.set_shader_parameter("speed", 0.08)
+			rm.set_shader_parameter("motion", 1.0 if UI.Motion.enabled() else 0.0)
 			_ring.material_override = rm
 			_ring.scale = Vector3.ONE * 6.2
 			_ring.position.y = -0.5
@@ -86,7 +95,7 @@ func setup(e: Dictionary, routes: Node3D) -> void:
 			add_child(_sub_label)
 		"asteroid":
 			var mi := MeshInstance3D.new()
-			mi.material_override = Kit.material(0.03)
+			mi.mesh = Kit.visual_mesh(Kit.VISUAL_ASTEROID)
 			model.add_child(mi)
 			_name_label = label3d("", 28, UI.TEXT, 10)
 			_name_label.position.y = 1.7
@@ -97,7 +106,7 @@ func setup(e: Dictionary, routes: Node3D) -> void:
 			add_child(_sub_label)
 		"xenoform":
 			var mx := MeshInstance3D.new()
-			mx.material_override = Kit.material(0.03)
+			mx.mesh = Kit.visual_mesh(Kit.VISUAL_XENOFORM)
 			model.add_child(mx)
 			_name_label = label3d("", 28, Color("ffc2cf"), 10)
 			_name_label.position.y = 2.7
@@ -123,7 +132,7 @@ func setup(e: Dictionary, routes: Node3D) -> void:
 		"fleet":
 			for i: int in range(3):
 				var f := MeshInstance3D.new()
-				f.material_override = Kit.material(0.025)
+				f.mesh = Kit.visual_mesh(Kit.VISUAL_FIGHTER)
 				f.position = [Vector3(0, 0, -0.5), Vector3(-0.8, -0.1, 0.4), Vector3(0.8, -0.1, 0.4)][i]
 				f.scale = Vector3.ONE * (0.75 if i == 0 else 0.6)
 				model.add_child(f)
@@ -175,7 +184,9 @@ func refresh(e: Dictionary) -> void:
 		"asteroid":
 			var el: String = str(e.get("element", "ore"))
 			var lvl: int = int(e.get("level", 1))
-			_set_model(Kit.asteroid(lvl, Catalog.res_color(el), int(e.get("variant", 0))), 1.0, -1.0)
+			var rock := model.get_child(0) as MeshInstance3D
+			rock.material_override = Kit.crystal_material(el)
+			model.scale = Vector3.ONE * (0.68 + 0.10 * lvl)
 			_name_label.text = U.t("N%d %s") % [lvl, Catalog.res_name(el)]
 			_name_label.modulate = Catalog.res_color(el).lightened(0.3)
 			var occ: String = str(e.get("occupant_owner", ""))
@@ -190,7 +201,7 @@ func refresh(e: Dictionary) -> void:
 			var sp: Dictionary = Catalog.species_by_id.get(str(e.get("species", "")), {})
 			var hive: bool = bool(e.get("hive", false))
 			var hscale: float = (1.5 + 0.35 * int(e.get("tier", 1))) if hive else 1.0
-			_set_model(Kit.xenoform(str(e.get("species", "x01")), lvl2, Color(str(sp.get("color", "#66e15e")))), (0.95 + lvl2 * 0.17) * hscale, -1.0)
+			model.scale = Vector3.ONE * (0.95 + lvl2 * 0.17) * hscale
 			_name_label.text = (U.t("COLMENA T%d") % int(e.get("tier", 1))) if hive else U.t("N%d %s") % [lvl2, sp.get("name", U.t("Xenoforma"))]
 			_name_label.modulate = Color("ff8fa3") if hive else Color("ffc2cf")
 			_name_label.position.y = (1.9 + lvl2 * 0.22) * (hscale * 0.85 if hive else 1.0)
@@ -218,7 +229,7 @@ func refresh(e: Dictionary) -> void:
 			relation = GameClient.relation_of(str(e.get("owner", "")), str(e.get("tag", "")))
 			var col2: Color = UI.REL_COLORS.get(relation, UI.TEXT)
 			for f: MeshInstance3D in _fighters:
-				f.mesh = Kit.fighter(col2)
+				f.material_override = Kit.fighter_material(col2)
 			_fighters[1].visible = str(e.get("mission", "")) != "scout"
 			_fighters[2].visible = str(e.get("mission", "")) != "scout"
 			_sub_label.text = U.t("Sonda") if str(e.get("mission", "")) == "scout" else U.fmt_num(int(e.get("troops_total", 0)))
@@ -266,6 +277,11 @@ static func _shadow_material() -> ShaderMaterial:
 	return _shadow_mat
 
 
+static func _travel_direction(entity: Dictionary) -> Vector2:
+	var travel: Dictionary = entity.get("travel", {})
+	return U.v2(travel.get("target", [0, 0])) - U.v2(travel.get("origin", [0, 0]))
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	var tile: Vector2 = GameClient.entity_position(data)
@@ -275,10 +291,11 @@ func _process(delta: float) -> void:
 			model.position.y = sin(_t * 1.1) * 0.18
 			model.rotation.z = sin(_t * 0.7) * 0.04
 			if str(data.get("state", "")) == "TRAVELING":
-				var tr: Dictionary = data.get("travel", {})
-				var dir: Vector2 = U.v2(tr.get("target", [0, 0])) - U.v2(tr.get("origin", [0, 0]))
-				if dir.length() > 0.1:
-					model.rotation.y = atan2(-dir.x, -dir.y)
+				var dir: Vector2 = _travel_direction(data)
+				if dir.length_squared() > 0.01:
+					var heading: float = atan2(-dir.x, -dir.y)
+					var weight: float = 1.0 - exp(-6.0 * delta) if UI.Motion.enabled() else 1.0
+					model.rotation.y = lerp_angle(model.rotation.y, heading, weight)
 			_ring.rotation.y += delta * 0.2
 		"asteroid":
 			model.rotation.y += delta * (0.12 + _seed * 0.2)
@@ -288,7 +305,8 @@ func _process(delta: float) -> void:
 			model.scale = Vector3.ONE * model.scale.x
 			model.get_child(0).scale = Vector3(1.0 + squash, 1.0 - squash, 1.0 + squash)
 			model.position.y = absf(sin(_t * 1.6)) * 0.12
-			model.rotation.y = sin(_t * 0.5 + _seed * 4.0) * 0.6
+			var sway: float = sin(_t * 0.5 + _seed * 4.0) * 0.6 if UI.Motion.enabled() else 0.0
+			model.rotation.y = _idle_heading + sway
 		"platform":
 			model.rotation.y += delta * 0.15
 			model.position.y = sin(_t * 0.9) * 0.1

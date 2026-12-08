@@ -1,6 +1,6 @@
 extends Node3D
-## Interior de la Astronave en 3D (estilo aldea de Clash of Clans): una cubierta
-## flotante con las salas como edificios. Tocar un edificio abre su ventana;
+## Instalaciones de la Astronave desde arriba, con salas abiertas y pasillos.
+## Tocar una sala abre su ventana;
 ## las burbujas verdes recolectan producción. Vive lejos del mapa en el mismo
 ## mundo 3D y usa su propia cámara.
 
@@ -8,14 +8,17 @@ const UI = preload("res://ui/ui.gd")
 const U = preload("res://shared/util.gd")
 const Kit = preload("res://ui/world3d/mesh_kit.gd")
 const Entity3D = preload("res://ui/world3d/entity_3d.gd")
-const FLOOR = preload("res://assets/shaders/space_floor.gdshader")
 const BLOB = preload("res://assets/shaders/blob_shadow.gdshader")
 const BAR = preload("res://assets/shaders/billboard_bar.gdshader")
 const RING = preload("res://assets/shaders/glow_ring.gdshader")
 
 const ORIGIN := Vector3(-2000, 0, -2000)
-const COLS_X: Array = [-9.6, -3.2, 3.2, 9.6]
+const COLS_X: Array = [-10.2, -4.1, 4.1, 10.2]
 const ROWS_Z: Array = [-12.0, -5.0, 2.0, 9.5, 16.5, 23.5]
+const ROOM_WIDTH: float = 5.9
+const ROOM_DEPTH: float = 5.8
+const ROOM_LABEL_HEIGHT: float = 3.5
+const ROOM_BUBBLE_HEIGHT: float = 5.1
 const TAP_SLOP: float = 14.0
 
 signal room_tapped(room_id: String)
@@ -30,7 +33,7 @@ var _dist: float = 62.0
 ## Distancia máxima de zoom; crece si el encuadre automático necesita alejarse
 ## más (pantallas bajas como las de 20:9).
 var _max_dist: float = 78.0
-const YAW_DEG: float = 32.0
+const YAW_DEG: float = 56.0
 var _t: float = 0.0
 var _touches: Dictionary = {}
 var _tap_valid: bool = false
@@ -43,12 +46,23 @@ var _levels_sig: String = ""
 
 func _ready() -> void:
 	position = ORIGIN
-	_build_space()
 	_build_deck()
-	camera.fov = 40.0
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	var backdrop := Environment.new()
+	backdrop.background_mode = Environment.BG_COLOR
+	backdrop.background_color = Color("060910")
+	backdrop.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	backdrop.ambient_light_color = Color("b8c9e8")
+	backdrop.ambient_light_energy = 0.62
+	camera.environment = backdrop
 	camera.near = 0.5
 	camera.far = 260.0
 	add_child(camera)
+	var key_light := DirectionalLight3D.new()
+	key_light.rotation_degrees = Vector3(-58, -25, 0)
+	key_light.light_color = Color("d7eaff")
+	key_light.light_energy = 0.85
+	add_child(key_light)
 	_update_camera()
 	_layout_buildings()
 	GameClient.player_updated.connect(_on_player)
@@ -64,76 +78,32 @@ func activate(on: bool) -> void:
 
 # ---------------------------------------------------------------- escenario
 
-func _build_space() -> void:
-	var floor := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(400, 400)
-	floor.mesh = pm
-	var fm := ShaderMaterial.new()
-	fm.shader = FLOOR
-	fm.set_shader_parameter("grid_alpha", 0.35)
-	fm.set_shader_parameter("map_tiles", 4000.0)
-	floor.material_override = fm
-	floor.position = Vector3(0, -26, 0)
-	add_child(floor)
-
-
-func _hull_points() -> PackedVector2Array:
-	return PackedVector2Array([
-		Vector2(0, -27), Vector2(7, -21), Vector2(14, -14), Vector2(16, -2), Vector2(16, 21),
-		Vector2(13, 29), Vector2(-13, 29), Vector2(-16, 21), Vector2(-16, -2), Vector2(-14, -14), Vector2(-7, -21),
-	])
-
-
 func _build_deck() -> void:
 	var b := Kit.Builder.new()
-	var pts: PackedVector2Array = _hull_points()
-	var top: float = 0.0
-	var bottom: float = -2.2
-	var deck_col := Color("4a5a86")
-	var wall_col := Color("2a3358")
-	var tris := PackedVector3Array()
-	var c := Vector3(0, top, 0)
-	for i: int in range(pts.size()):
-		var a: Vector2 = pts[i]
-		var d: Vector2 = pts[(i + 1) % pts.size()]
-		tris.append(c)
-		tris.append(Vector3(d.x, top, d.y))
-		tris.append(Vector3(a.x, top, a.y))
-	b.add_flat_tris(tris, deck_col)
-	var walls := PackedVector3Array()
-	for i: int in range(pts.size()):
-		var a2: Vector2 = pts[i]
-		var d2: Vector2 = pts[(i + 1) % pts.size()]
-		var a_t := Vector3(a2.x, top, a2.y)
-		var d_t := Vector3(d2.x, top, d2.y)
-		var a_b := Vector3(a2.x * 0.86, bottom, a2.y * 0.9)
-		var d_b := Vector3(d2.x * 0.86, bottom, d2.y * 0.9)
-		walls.append_array(PackedVector3Array([a_t, d_t, d_b, a_t, d_b, a_b]))
-	b.add_flat_tris(walls, wall_col)
-	# Franja luminosa del borde
-	for i: int in range(pts.size()):
-		var a3: Vector2 = pts[i]
-		var d3: Vector2 = pts[(i + 1) % pts.size()]
-		var mid: Vector2 = (a3 + d3) / 2.0
-		var dir: Vector2 = d3 - a3
-		b.add(Kit.box(Vector3(dir.length(), 0.18, 0.28)), Transform3D(Basis(Vector3.UP, -dir.angle()), Vector3(mid.x, 0.1, mid.y)), Color("3fd0ff"), 0.9)
-	# Placas de las parcelas
-	for zi: int in range(ROWS_Z.size()):
-		for xi: int in range(COLS_X.size()):
-			var col: Color = Color("5d6fa3") if zi >= 1 and zi <= 3 else Color("454f73")
-			b.add(Kit.box(Vector3(5.6, 0.25, 5.6)), Kit.xf(Vector3(COLS_X[xi], 0.12, ROWS_Z[zi])), col)
-			b.add(Kit.box(Vector3(5.9, 0.12, 5.9)), Kit.xf(Vector3(COLS_X[xi], 0.04, ROWS_Z[zi])), Color("2b3a66"))
-	# Pasillos y detalles
-	b.add(Kit.box(Vector3(1.2, 0.08, 34)), Kit.xf(Vector3(0, 0.06, 2.5)), Color("8fa3d8"))
-	for s: float in [-1.0, 1.0]:
-		b.add(Kit.box(Vector3(9, 0.6, 7)), Kit.xf(Vector3(19.5 * s, -0.8, 6), Vector3(0, 0, -8 * s)), Color("3a4878"))
-		b.add(Kit.box(Vector3(0.3, 0.25, 6.6)), Kit.xf(Vector3(23.6 * s, -0.4, 6)), Color("ff4d6d"), 0.9)
-		b.add(Kit.cyl(2.0, 2.4, 4.5, 14), Kit.xf(Vector3(8 * s, -1.0, 24.5), Vector3(90, 0, 0)), Color("8a96b8"))
-		b.add(Kit.cyl(1.6, 1.6, 0.4, 14), Kit.xf(Vector3(8 * s, -1.0, 26.9), Vector3(90, 0, 0)), Color("ffa040"), 1.0)
-	b.add(Kit.cyl(2.6, 3.0, 5.0, 14), Kit.xf(Vector3(0, -1.2, 25), Vector3(90, 0, 0)), Color("8a96b8"))
-	b.add(Kit.cyl(2.2, 2.2, 0.4, 14), Kit.xf(Vector3(0, -1.2, 27.6), Vector3(90, 0, 0)), Color("ffb850"), 1.0)
-	b.add(Kit.sphere(1.0, 12, 6), Kit.xf(Vector3(0, -2.4, 0), Vector3.ZERO, Vector3(12, 1.2, 20)), Color("3fd0ff"), 0.35)
+	var graphite := Color("252f42")
+	var edge := Color("3d5067")
+	var walkway := Color("344454")
+	var lighting := Color("58b9dc")
+	var floor_mesh: BoxMesh = Kit.box(Vector3(ROOM_WIDTH, 0.42, ROOM_DEPTH))
+	var rear_wall: BoxMesh = Kit.box(Vector3(ROOM_WIDTH, 1.65, 0.18))
+	var side_wall: BoxMesh = Kit.box(Vector3(0.18, 1.25, ROOM_DEPTH))
+	var rear_trim: BoxMesh = Kit.box(Vector3(ROOM_WIDTH, 0.09, 0.22))
+	var side_trim: BoxMesh = Kit.box(Vector3(0.22, 0.09, ROOM_DEPTH))
+	for z: float in ROWS_Z:
+		for x: float in COLS_X:
+			var back: float = z - ROOM_DEPTH * 0.5
+			var left: float = x - ROOM_WIDTH * 0.5
+			b.add(floor_mesh, Kit.xf(Vector3(x, 0.01, z)), graphite)
+			b.add(rear_wall, Kit.xf(Vector3(x, 1.04, back)), edge)
+			b.add(side_wall, Kit.xf(Vector3(left, 0.83, z)), edge)
+			b.add(rear_trim, Kit.xf(Vector3(x, 1.88, back)), lighting, 0.16)
+			b.add(side_trim, Kit.xf(Vector3(left, 1.48, z)), edge.lightened(0.18))
+			b.add(Kit.box(Vector3(ROOM_WIDTH, 0.06, 0.09)), Kit.xf(Vector3(x, 0.23, z + 2.55)), lighting, 0.15)
+		# El frente abierto de cada sala da a un pasillo transversal.
+		b.add(Kit.box(Vector3(26.5, 0.26, 1.2)), Kit.xf(Vector3(0, 0.08, z + 3.5)), walkway)
+	b.add(Kit.box(Vector3(2.32, 0.25, 41.2)), Kit.xf(Vector3(0, 0.08, 7.0)), walkway)
+	for x: float in [-0.88, 0.88]:
+		b.add(Kit.box(Vector3(0.08, 0.04, 41.2)), Kit.xf(Vector3(x, 0.23, 7.0)), lighting, 0.2)
 	var deck := MeshInstance3D.new()
 	deck.mesh = b.commit()
 	deck.material_override = Kit.material(0.06)
@@ -187,13 +157,20 @@ func _make_building(id: String, pos: Vector3, locked: bool, info: Dictionary) ->
 	var unbuilt: bool = not locked and _is_unbuilt(id)
 	model.mesh = construction_site() if locked or unbuilt else building_mesh(id)
 	model.material_override = Kit.material(0.045)
+	if not locked and not unbuilt:
+		# Las piezas originales de cada sala se leen como maquinaria interior.
+		model.scale = Vector3(0.82, 0.48, 0.82)
 	root.add_child(model)
 	var name_l := Entity3D.label3d(str(info.get("name", "")) if locked else _short_name(id), 26, UI.TEXT if not locked else UI.TEXT_DIM, 9)
-	name_l.position.y = 5.2
+	name_l.fixed_size = false
+	name_l.pixel_size = 0.041
+	name_l.position.y = ROOM_LABEL_HEIGHT
 	name_l.offset = Vector2(0, 26)
 	root.add_child(name_l)
 	var lvl_l := Entity3D.label3d("", 30, UI.GOLD, 10)
-	lvl_l.position.y = 5.2
+	lvl_l.fixed_size = false
+	lvl_l.pixel_size = name_l.pixel_size
+	lvl_l.position.y = ROOM_LABEL_HEIGHT
 	root.add_child(lvl_l)
 	if locked:
 		lvl_l.text = str(info.get("phase", U.t("Fase 2")))
@@ -237,7 +214,7 @@ func _make_building(id: String, pos: Vector3, locked: bool, info: Dictionary) ->
 		entry["timer"] = timer
 		if Catalog.room(id).has("produces"):
 			var bubble := Node3D.new()
-			bubble.position.y = 6.9
+			bubble.position.y = ROOM_BUBBLE_HEIGHT
 			bubble.visible = false
 			root.add_child(bubble)
 			var disc := MeshInstance3D.new()
@@ -510,7 +487,6 @@ func _on_player() -> void:
 			continue
 		var lvl: int = GameClient.room_level(id)
 		(e["level"] as Label3D).text = U.t("Nv %d") % lvl
-		(e["model"] as Node3D).scale = Vector3.ONE * (0.92 + 0.035 * lvl)
 
 
 func _process(delta: float) -> void:
@@ -544,7 +520,7 @@ func _process(delta: float) -> void:
 			if bubble.visible:
 				var first: String = pend.keys()[0]
 				(e["bubble_label"] as Label3D).text = "+" + U.fmt_num(float(pend[first]))
-				bubble.position.y = 6.9 + sin(_t * 3.0 + id.length()) * 0.25
+				bubble.position.y = ROOM_BUBBLE_HEIGHT + sin(_t * 3.0 + id.length()) * 0.25
 
 
 func pop_bubble(room_id: String) -> void:
@@ -563,7 +539,9 @@ func building_screen_pos(room_id: String) -> Vector2:
 	var e: Dictionary = buildings.get(room_id, {})
 	if e.is_empty():
 		return Vector2.ZERO
-	return camera.unproject_position((e["root"] as Node3D).global_position + Vector3(0, 6.9, 0))
+	var bubble: Node3D = e.get("bubble")
+	var anchor: Vector3 = bubble.global_position if bubble != null else (e["root"] as Node3D).global_position
+	return camera.unproject_position(anchor)
 
 
 # ---------------------------------------------------------------- cámara / entrada
@@ -574,7 +552,7 @@ func labels_screen_rect() -> Rect2:
 	var first: bool = true
 	for id: String in buildings:
 		var e: Dictionary = buildings[id]
-		var anchor: Vector3 = (e["root"] as Node3D).global_position + Vector3(0, 5.2, 0)
+		var anchor: Vector3 = (e["root"] as Node3D).global_position + Vector3(0, ROOM_LABEL_HEIGHT, 0)
 		if camera.is_position_behind(anchor):
 			continue
 		var p: Vector2 = camera.unproject_position(anchor)
@@ -594,13 +572,13 @@ func fit_to(area: Rect2) -> void:
 	_max_dist = 78.0
 	for i: int in range(10):
 		_update_camera()
-		var r: Rect2 = labels_screen_rect()
+		var r: Rect2 = _deck_screen_rect()
 		if r.size.x <= 0.0 or r.size.y <= 0.0:
 			return
 		var k: float = maxf(r.size.x / area.size.x, r.size.y / area.size.y)
 		_dist = clampf(_dist * lerpf(1.0, k, 0.85), 30.0, 140.0)
 		_update_camera()
-		r = labels_screen_rect()
+		r = _deck_screen_rect()
 		var g0: Vector3 = _ground_at(r.get_center())
 		var g1: Vector3 = _ground_at(area.get_center())
 		if g0 != Vector3.INF and g1 != Vector3.INF:
@@ -608,11 +586,26 @@ func fit_to(area: Rect2) -> void:
 	_max_dist = maxf(78.0, _dist * 1.15)
 	_update_camera()
 
+
+func _deck_screen_rect() -> Rect2:
+	var bounds: Rect2 = labels_screen_rect()
+	var left: float = COLS_X.front() - ROOM_WIDTH * 0.5 - 0.15
+	var right: float = COLS_X.back() + ROOM_WIDTH * 0.5 + 0.15
+	var back: float = ROWS_Z.front() - ROOM_DEPTH * 0.5 - 0.15
+	var front: float = ROWS_Z.back() + 4.1
+	for x: float in [left, right]:
+		for z: float in [back, front]:
+			for y: float in [-0.25, 2.0]:
+				bounds = bounds.expand(camera.unproject_position(global_position + Vector3(x, y, z)))
+	return bounds
+
+
 func _update_camera() -> void:
-	var pitch: float = deg_to_rad(50.0)
+	var pitch: float = deg_to_rad(60.0)
 	var yaw: float = deg_to_rad(YAW_DEG)
 	var tgt := Vector3(_target.x, 0, _target.y)
 	camera.position = tgt + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * _dist
+	camera.size = _dist * 0.73
 	camera.look_at(global_position + tgt, Vector3.UP)
 
 

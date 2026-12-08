@@ -64,11 +64,21 @@ func _draw() -> void:
 	draw_line(Vector2(0, cut + 10), Vector2(0, cut), c, 2.0)
 	draw_line(Vector2(0, cut), Vector2(cut, 0), c, 2.0)
 	draw_line(Vector2(cut, 0), Vector2(cut + 64, 0), c, 2.0)
+	draw_line(Vector2(cut + 72, 0), Vector2(s.x * 0.38, 0), Color(UI.CYAN, 0.18), 1.0)
+	# Carril tÃ©cnico lateral: sugiere una consola, sin textura ni shader global.
+	draw_line(Vector2(8, 58), Vector2(8, s.y - 54), Color(UI.CYAN, 0.12), 1.0)
+	for y: float in [82.0, 96.0, 110.0]:
+		draw_line(Vector2(8, y), Vector2(14, y), Color(UI.CYAN, 0.48), 1.0)
 	# Esquina inferior derecha.
 	var b := Color(UI.CYAN, 0.5)
 	draw_line(Vector2(s.x, s.y - cut - 10), Vector2(s.x, s.y - cut), b, 2.0)
 	draw_line(Vector2(s.x, s.y - cut), Vector2(s.x - cut, s.y), b, 2.0)
 	draw_line(Vector2(s.x - cut, s.y), Vector2(s.x - cut - 40, s.y), b, 2.0)
+	draw_line(Vector2(s.x - cut - 48, s.y), Vector2(s.x * 0.68, s.y), Color(UI.CYAN, 0.14), 1.0)
+	# Microindicadores de estado visuales; no dependen del color para informar.
+	for i: int in range(4):
+		var x: float = s.x - 74.0 - i * 12.0
+		draw_rect(Rect2(x, 12, 7, 2), Color(UI.CYAN, 0.72 - i * 0.12))
 
 
 func _notification(what: int) -> void:

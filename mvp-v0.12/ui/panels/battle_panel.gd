@@ -182,8 +182,8 @@ func _build_scene() -> void:
 	var na: int = _count_for(U.sum_values(a.get("initial", {})))
 	for i: int in range(na):
 		var n := MeshInstance3D.new()
-		n.mesh = Kit.fighter(a_col)
-		n.material_override = Kit.material(0.03)
+		n.mesh = Kit.visual_mesh(Kit.VISUAL_FIGHTER)
+		n.material_override = Kit.fighter_material(a_col)
 		var row: int = i / 4
 		var col: int = i % 4
 		n.position = Vector3(-30.0 - row * 2.5, 1.5 + (col % 2) * 1.2, (col - 1.5) * 3.0 + row * 0.6)
@@ -194,10 +194,8 @@ func _build_scene() -> void:
 	var t: String = str(report.get("type", ""))
 	if t == "hunt":
 		var x: Dictionary = report.get("xeno", {})
-		var sp: Dictionary = Catalog.species_by_id.get(str(x.get("species", "")), {})
 		_target_node = MeshInstance3D.new()
-		(_target_node as MeshInstance3D).mesh = Kit.xenoform(str(x.get("species", "x01")), int(x.get("level", 1)), Color(str(sp.get("color", "#66e15e"))))
-		(_target_node as MeshInstance3D).material_override = Kit.material(0.04)
+		(_target_node as MeshInstance3D).mesh = Kit.visual_mesh(Kit.VISUAL_XENOFORM)
 		_target_node.position = Vector3(9, -0.5, 0)
 		_target_node.scale = Vector3.ONE * (3.0 + int(x.get("level", 1)) * 0.4)
 		_target_node.rotation_degrees = Vector3(0, -110, 0)
@@ -229,8 +227,8 @@ func _build_scene() -> void:
 		var nd: int = _count_for(U.sum_values(d.get("initial", {})))
 		for i: int in range(nd):
 			var n2 := MeshInstance3D.new()
-			n2.mesh = Kit.fighter(d_col)
-			n2.material_override = Kit.material(0.03)
+			n2.mesh = Kit.visual_mesh(Kit.VISUAL_FIGHTER)
+			n2.material_override = Kit.fighter_material(d_col)
 			var row2: int = i / 4
 			var col2: int = i % 4
 			n2.position = Vector3(7.0 + row2 * 2.6, 1.5 + (col2 % 2) * 1.2, (col2 - 1.5) * 3.0 - row2 * 0.6)

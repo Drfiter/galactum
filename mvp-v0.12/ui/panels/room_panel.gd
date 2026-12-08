@@ -459,7 +459,7 @@ func _hangar() -> Control:
 			var b := Button.new()
 			b.theme_type_variation = "TabActive" if key == _sel_troop else "TabButton"
 			b.focus_mode = Control.FOCUS_NONE
-			b.custom_minimum_size = Vector2(118, 96)
+			b.custom_minimum_size = Vector2(118, 104)
 			b.disabled = locked
 			var bv := UI.vbox(2, BoxContainer.ALIGNMENT_CENTER)
 			UI.full_rect(bv)
@@ -471,6 +471,9 @@ func _hangar() -> Control:
 			bv.add_child(nl)
 			var ol := UI.label((U.t("Tienes %s") % U.fmt_int(int(GameClient.troops_home().get(key, 0)))) if not locked else U.t("Requiere investigación"), 11, UI.TEXT_DIM)
 			ol.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ol.custom_minimum_size.x = 110
+			ol.max_lines_visible = 2
 			bv.add_child(ol)
 			b.add_child(bv)
 			b.pressed.connect(func() -> void:

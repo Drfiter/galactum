@@ -109,9 +109,9 @@
     "id": "astronave",
     "name": "Astronave Pionera",
     "desc": "El casco con el que empieza todo comandante.",
-    "model": "res://assets/models/nave/astronave.glb",
+    "model": "res://assets/models/visual/ship_large.glb",
     "price_mo": 0,
-    "center": false
+    "center": true
    },
    {
     "id": "aurora",

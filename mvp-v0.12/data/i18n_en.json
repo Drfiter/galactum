@@ -2014,6 +2014,7 @@
 "No puedes activar el escudo con un ataque en camino": "You can't activate the shield while an attack is on its way",
 "Acción no disponible": "Action not available",
 "Vista 3D": "3D view",
+"Vista superior": "Overhead view",
 "Vista lateral": "Side view",
 "¡Nv %d!": "Lv %d!",
 "Puente Nv %d": "Bridge Lv %d",
@@ -2044,5 +2045,15 @@
 "Interfaz": "Interface",
 "Animaciones: %s": "Animations: %s",
 "Completas": "Full",
-"Reducidas": "Reduced"
+"Reducidas": "Reduced",
+"ACCESO DE MANDO": "COMMAND ACCESS",
+"ENLACE TÁCTICO // SISTEMA LOCAL": "TACTICAL UPLINK // LOCAL SYSTEM",
+"TELEMETRÍA DE CARGA": "CARGO TELEMETRY",
+"NÚCLEO DE NAVE": "SHIP CORE",
+"OPERACIONES": "OPERATIONS",
+"SECTOR": "SECTOR",
+"ARSENAL": "ARSENAL",
+"SISTEMA": "SYSTEM",
+"MERCADO DE MATERIA OSCURA": "DARK MATTER MARKET",
+"OFERTA DE COMANDANTE // ÚNICA": "COMMANDER OFFER // UNIQUE"
 }

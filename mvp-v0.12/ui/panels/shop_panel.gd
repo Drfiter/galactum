@@ -64,57 +64,85 @@ func _usd(v: float) -> String:
 
 
 func _offers() -> void:
-	var note := UI.panel("Chip")
-	note.add_child(UI.wrap(UI.label(U.t("La Materia Oscura es la moneda premium: todo en Galactum tiene un precio en MO y 1 USD = %d MO. Compras SIMULADAS para la demo: no se realiza ningún cobro.") % int(Catalog.shop.get("usd_to_mo", 100)), 14, UI.TEXT_DIM)))
-	body.add_child(note)
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
-	body.add_child(scroll_body(grid))
+	var intro := UI.panel("CardViolet")
+	var intro_row := UI.hbox(12)
+	intro.add_child(intro_row)
+	intro_row.add_child(UI.icon("res_dark_matter", 34, UI.PURPLE.lerp(UI.TEXT, 0.2)))
+	var intro_copy := UI.vbox(0)
+	intro_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	intro_copy.add_child(UI.label(U.t("MERCADO DE MATERIA OSCURA"), 16, UI.PURPLE.lerp(UI.TEXT, 0.35), "bold"))
+	intro_copy.add_child(UI.wrap(UI.label(U.t("La Materia Oscura es la moneda premium: todo en Galactum tiene un precio en MO y 1 USD = %d MO. Compras SIMULADAS para la demo: no se realiza ningún cobro.") % int(Catalog.shop.get("usd_to_mo", 100)), 13, UI.TEXT_DIM)))
+	intro_row.add_child(intro_copy)
+	body.add_child(intro)
+	var market := UI.hbox(12)
+	var scroll := scroll_body(market)
+	body.add_child(scroll)
 	var bought: Array = GameClient.me.get("shop", {}).get("packs_bought", [])
+	var featured: Dictionary = {}
+	for pack: Dictionary in Catalog.shop.get("packs", []):
+		if bool(pack.get("once", false)):
+			featured = pack
+			break
+	if not featured.is_empty():
+		var hero := _offer_card(featured, bought, true)
+		hero.custom_minimum_size.x = 330
+		market.add_child(hero)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	market.add_child(grid)
 	for pk: Dictionary in Catalog.shop.get("packs", []):
-		var once: bool = bool(pk.get("once", false))
-		# Materia Oscura = premium (violeta); el pack único destaca en dorado.
-		var card := UI.panel("CardGold" if once else "CardViolet")
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var v := UI.vbox(6, BoxContainer.ALIGNMENT_CENTER)
-		card.add_child(v)
-		var name := UI.wrap(UI.label(U.t(str(pk["name"])), 15, UI.GOLD if once else UI.TEXT, "bold"))
-		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(name)
-		var ic := UI.icon("res_dark_matter", 54)
-		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		v.add_child(ic)
-		var amt := UI.label(U.fmt_int(int(pk["mo"])) + U.t(" MO"), 24, UI.PURPLE.lerp(UI.TEXT, 0.3), "bold")
-		amt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(amt)
-		if int(pk.get("bonus_pct", 0)) > 0:
-			var bl := UI.label("+%d%% %s" % [int(pk["bonus_pct"]), U.t("de bonificación")], 13, UI.GREEN, "bold")
-			bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			v.add_child(bl)
-		if not (pk.get("items", {}) as Dictionary).is_empty():
-			var rr := UI.reward_row(pk["items"], 13)
-			rr.alignment = FlowContainer.ALIGNMENT_CENTER
-			v.add_child(rr)
-			var value_mo: float = float(pk["mo"]) + Catalog.bundle_value_mo(pk["items"])
-			var vl := UI.label(U.t("Valor: %s") % _usd(value_mo / float(Catalog.shop.get("usd_to_mo", 100))), 13, UI.GREEN, "bold")
-			vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			v.add_child(vl)
-		var done: bool = once and bought.has(pk["id"])
-		var b := UI.button(U.t("Comprado") if done else _usd(float(pk["usd"])), "GoldButton", "", Vector2(0, 50))
-		b.disabled = done
-		var pid: String = str(pk["id"])
-		var pname: String = U.t(str(pk["name"]))
-		var price: float = float(pk["usd"])
-		b.pressed.connect(func() -> void:
-			game.confirm(U.t("Compra SIMULADA de «%s» por %s. En la versión final se cobraría a través de Google Play; en la demo no se cobra nada.") % [pname, _usd(price)], func() -> void:
-				send("buy_pack", {"pack": pid}, func(p: Dictionary) -> void:
-					game.show_reward(p.get("reward", {}), pname)
-					rebuild()), U.t("Comprar (simulado)"), "GoldButton"))
-		v.add_child(b)
-		grid.add_child(card)
-	_reveal(grid)
+		if str(pk.get("id", "")) != str(featured.get("id", "")):
+			grid.add_child(_offer_card(pk, bought))
+	_reveal(market)
+
+
+func _offer_card(pk: Dictionary, bought: Array, featured: bool = false) -> PanelContainer:
+	var once: bool = bool(pk.get("once", false))
+	var card := UI.panel("CardGold" if once else "CardViolet")
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var v := UI.vbox(6, BoxContainer.ALIGNMENT_CENTER)
+	card.add_child(v)
+	if featured:
+		var status := UI.label(U.t("OFERTA DE COMANDANTE // ÚNICA"), 13, UI.GOLD, "bold")
+		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(status)
+	var name := UI.wrap(UI.label(U.t(str(pk["name"])), 16 if featured else 14, UI.GOLD if once else UI.TEXT, "bold"))
+	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(name)
+	var ic := UI.icon("res_dark_matter", 72 if featured else 44)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(ic)
+	var amt := UI.label(U.fmt_int(int(pk["mo"])) + U.t(" MO"), 28 if featured else 21, UI.PURPLE.lerp(UI.TEXT, 0.3), "bold")
+	amt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(amt)
+	if int(pk.get("bonus_pct", 0)) > 0:
+		var bl := UI.label("+%d%% %s" % [int(pk["bonus_pct"]), U.t("de bonificación")], 13, UI.GREEN, "bold")
+		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(bl)
+	if not (pk.get("items", {}) as Dictionary).is_empty():
+		var rr := UI.reward_row(pk["items"], 13)
+		rr.alignment = FlowContainer.ALIGNMENT_CENTER
+		v.add_child(rr)
+		var value_mo: float = float(pk["mo"]) + Catalog.bundle_value_mo(pk["items"])
+		var vl := UI.label(U.t("Valor: %s") % _usd(value_mo / float(Catalog.shop.get("usd_to_mo", 100))), 13, UI.GREEN, "bold")
+		vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(vl)
+	var done: bool = once and bought.has(pk["id"])
+	var b := UI.button(U.t("Comprado") if done else _usd(float(pk["usd"])), "GoldButton", "", Vector2(0, 50))
+	b.disabled = done
+	var pid: String = str(pk["id"])
+	var pname: String = U.t(str(pk["name"]))
+	var price: float = float(pk["usd"])
+	b.pressed.connect(func() -> void:
+		game.confirm(U.t("Compra SIMULADA de «%s» por %s. En la versión final se cobraría a través de Google Play; en la demo no se cobra nada.") % [pname, _usd(price)], func() -> void:
+			send("buy_pack", {"pack": pid}, func(p: Dictionary) -> void:
+				game.show_reward(p.get("reward", {}), pname)
+				rebuild()), U.t("Comprar (simulado)"), "GoldButton"))
+	v.add_child(b)
+	return card
 
 
 ## Cascos de la Astronave: se compran con MO, se equipan y todos los ven en el mapa.

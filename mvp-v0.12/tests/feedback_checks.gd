@@ -266,18 +266,19 @@ func test_audio() -> void:
 
 
 ## Rework de UI: el tema define las variaciones del sistema de diseño, las
-## ventanas usan su estilo, la barra inferior es una sola placa y la opción
+## ventanas usan su estilo, la barra inferior conserva sus acciones y la opción
 ## "Animaciones reducidas" se guarda y se puede revertir.
 func test_ui_system() -> void:
 	var UI: GDScript = load("res://ui/ui.gd")
 	var Motion: GDScript = load("res://ui/motion.gd")
 	var th: Theme = ThemeDB.get_default_theme()
 	var ok_vars: bool = true
-	for v: String in ["GameWindow", "WindowHeader", "CardViolet", "HudCard", "Dock", "TabActive", "NavButton", "GoldButton"]:
+	for v: String in ["GameWindow", "WindowHeader", "CardViolet", "HudCard", "IdentityDeck", "TelemetryDeck", "CurrencyDeck", "ObjectiveDeck", "Dock", "DockGroup", "CommandButton", "FeatureButton", "GoldButton"]:
 		if th.get_type_variation_base(v) == &"":
 			ok_vars = false
 	check(ok_vars, "el tema global tiene las variaciones del sistema de diseño")
-	check(game.hud.menu_bar.theme_type_variation == "Dock" and game.hud.menu_row.get_child_count() == 8, "la barra inferior es una placa con sus 8 botones")
+	var dock_buttons: Array[Node] = game.hud.menu_bar.find_children("*", "Button", true, false)
+	check(game.hud.menu_bar.theme_type_variation == "Dock" and dock_buttons.size() == 8, "el dock modular conserva sus 8 acciones")
 	var lbl: Label = UI.label("x", 9)
 	check(lbl.get_theme_font_size("font_size") >= UI.MIN_FONT, "ningún texto queda bajo el tamaño mínimo")
 	lbl.free()
@@ -332,10 +333,14 @@ func _wait(s: float) -> void:
 ## Vista lateral de la nave: todas las salas, estado abierto/cerrado según lo
 ## construido, tripulantes caminando y cambio a la vista 3D y de vuelta.
 func test_side_view() -> void:
+	game.set_side_view(false)
 	game.show_base()
 	await _wait(0.5)
+	check(game.deck == game.deck_3d and game.deck_3d.camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "las instalaciones se pueden ver desde arriba con cámara ortográfica")
+	game.set_side_view(true)
+	await _wait(0.3)
 	var sv: Node3D = game.deck_side
-	check(game.deck == sv and sv.visible, "la nave se muestra en vista lateral por defecto")
+	check(game.deck == sv and sv.visible, "la vista lateral sigue disponible")
 	check(sv.rooms.size() == Catalog.room_order.size(), "la vista lateral tiene todas las salas del catálogo (%d)" % sv.rooms.size())
 	var ok_state: bool = true
 	for id: String in sv.rooms:

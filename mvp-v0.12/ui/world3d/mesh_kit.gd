@@ -136,7 +136,57 @@ static func hash01(text: String, salt: int = 0) -> float:
 
 # ---------------------------------------------------------------- modelos
 
-const SHIP_MODEL_PATH := "res://assets/models/nave/astronave.glb"
+const SHIP_MODEL_PATH := "res://assets/models/visual/ship_large.glb"
+const VISUAL_ASTEROID := preload("res://assets/models/visual/asteroid.glb")
+const VISUAL_FIGHTER := preload("res://assets/models/visual/ship_small.glb")
+const VISUAL_XENOFORM := preload("res://assets/models/visual/xenoform.glb")
+const VISUAL_PLANETS: Array[PackedScene] = [
+	preload("res://assets/models/visual/planet_lava.glb"),
+	preload("res://assets/models/visual/planet_earth.glb"),
+	preload("res://assets/models/visual/planet_rings.glb"),
+	preload("res://assets/models/visual/planet_earth.glb"),
+]
+const CRYSTAL_DIR := "res://assets/models/visual/crystals/"
+static var _visual_meshes: Dictionary[PackedScene, Mesh] = {}
+static var _crystal_materials: Dictionary[String, StandardMaterial3D] = {}
+static var _fighter_materials: Dictionary[Color, StandardMaterial3D] = {}
+
+
+static func visual_mesh(scene: PackedScene) -> Mesh:
+	if not _visual_meshes.has(scene):
+		var root := scene.instantiate()
+		var instance := root as MeshInstance3D
+		if instance == null:
+			instance = root.find_children("*", "MeshInstance3D", true, false).front() as MeshInstance3D
+		_visual_meshes[scene] = instance.mesh
+		root.free()
+	return _visual_meshes[scene]
+
+
+static func crystal_material(element: String) -> StandardMaterial3D:
+	if not _crystal_materials.has(element):
+		var path := CRYSTAL_DIR + element + ".png"
+		var material := visual_mesh(VISUAL_ASTEROID).surface_get_material(0) as StandardMaterial3D
+		if ResourceLoader.exists(path):
+			material = material.duplicate() as StandardMaterial3D
+			material.albedo_texture = load(path) as Texture2D
+		_crystal_materials[element] = material
+	return _crystal_materials[element]
+
+
+static func fighter_material(team: Color) -> StandardMaterial3D:
+	if not _fighter_materials.has(team):
+		var source := visual_mesh(VISUAL_FIGHTER).surface_get_material(0) as StandardMaterial3D
+		var material := source.duplicate() as StandardMaterial3D
+		material.albedo_color = Color.WHITE.lerp(team, 0.4)
+		_fighter_materials[team] = material
+	return _fighter_materials[team]
+
+
+static func visual_planet(planet_id: String) -> Mesh:
+	var index := planet_id.trim_prefix("planet_")
+	var variant := index.to_int() if index.is_valid_int() else planet_id.hash()
+	return visual_mesh(VISUAL_PLANETS[posmod(variant, VISUAL_PLANETS.size())])
 ## Largo de la Astronave importada, en unidades del mundo (sin la escala de la entidad).
 const SHIP_MODEL_LENGTH := 4.5
 
@@ -151,7 +201,7 @@ static func hull_scene(hull_id: String) -> Array:
 		h = {}
 	# load() ya deja el recurso en la caché de Godot: no hace falta guardarlo aquí.
 	var scene: PackedScene = load(path) as PackedScene if ResourceLoader.exists(path) else null
-	return [scene, bool(h.get("center", false))]
+	return [scene, bool(h.get("center", path == SHIP_MODEL_PATH))]
 
 
 ## Astronave tal como la ven todos en el mundo: el casco 3D que luce el comandante

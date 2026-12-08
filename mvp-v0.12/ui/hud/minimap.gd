@@ -8,6 +8,7 @@ signal jump_to(tile: Vector2)
 
 var view_center: Vector2 = Vector2(300, 300)
 var view_extent: Vector2 = Vector2(40, 22)
+var _sweep: float = -PI * 0.5
 
 
 func _ready() -> void:
@@ -23,6 +24,8 @@ var _acc: float = 0.0
 func _process(d: float) -> void:
 	if not is_visible_in_tree():
 		return
+	if UI.Motion.enabled():
+		_sweep = fmod(_sweep + d * 0.72, TAU)
 	_acc += d
 	if _acc >= REDRAW_EVERY:
 		_acc = 0.0
@@ -44,8 +47,11 @@ func _to_disc(tile: Vector2) -> Vector2:
 func _draw() -> void:
 	var c: Vector2 = size / 2.0
 	var r: float = minf(size.x, size.y) / 2.0
-	draw_circle(c, r, Color(UI.BG, 0.96))
-	draw_arc(c, r - 1.0, 0, TAU, 64, UI.BORDER, 1.0, true)
+	draw_circle(c, r, Color(Color("030b14"), 0.97))
+	draw_circle(c, r * 0.92, Color(UI.CYAN, 0.018))
+	draw_arc(c, r - 1.0, 0, TAU, 96, Color(UI.CYAN, 0.72), 2.0, true)
+	draw_arc(c, r - 5.0, -2.85, -1.72, 32, UI.CYAN, 3.0, true)
+	draw_arc(c, r - 5.0, 0.28, 1.08, 24, Color(UI.PURPLE, 0.78), 2.0, true)
 	for ring: float in [0.30, 0.57, 0.82]:
 		draw_arc(c, r * ring, 0, TAU, 48, Color(UI.CYAN, 0.19), 1.0, true)
 	for i: int in range(36):
@@ -54,6 +60,11 @@ func _draw() -> void:
 		draw_line(c + dir * (r - tick), c + dir * (r - 2.0), Color(UI.CYAN, 0.42), 1.0, true)
 	for dir: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
 		draw_line(c - dir * (r - 12.0), c + dir * (r - 12.0), Color(UI.CYAN, 0.13))
+	# Barrido hologrÃ¡fico: se detiene con Animaciones reducidas.
+	var sweep_dir := Vector2.from_angle(_sweep)
+	draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(_sweep - 0.22) * (r - 8.0), c + sweep_dir * (r - 8.0)]), Color(UI.CYAN, 0.055))
+	draw_line(c, c + sweep_dir * (r - 8.0), Color(UI.CYAN, 0.48), 1.5, true)
+	draw_circle(c, 3.0, UI.CYAN)
 	for t: Dictionary in GameClient.terrain:
 		var p: Vector2 = _to_local(U.v2(t["pos"]))
 		var rr: float = maxf(2.0, float(t["radius"]) / GameClient.map_size * size.x)
@@ -66,8 +77,9 @@ func _draw() -> void:
 		elif e.get("kind", "") == "fleet" and str(e.get("target_kind", "")) == "base" and str(e.get("mission", "")) == "attack":
 			draw_circle(_to_disc(GameClient.entity_position(e)), 3.0, UI.RED)
 	var own: Vector2 = _to_disc(GameClient.base_pos())
-	draw_circle(own, 6.0, Color(UI.CYAN, 0.3))
-	draw_circle(own, 3.5, UI.CYAN)
+	draw_circle(own, 8.0, Color(UI.CYAN, 0.16))
+	draw_arc(own, 7.0, 0, TAU, 18, UI.CYAN, 1.5, true)
+	draw_circle(own, 3.0, UI.CYAN_HI)
 	var vr := Rect2(_to_local(view_center - view_extent), _to_local(view_extent * 2.0))
 	draw_rect(vr, Color(UI.CYAN, 0.14))
 	draw_rect(vr, UI.CYAN, false, 1.0)
